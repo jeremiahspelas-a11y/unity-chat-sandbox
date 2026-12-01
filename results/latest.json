@@ -1,0 +1,37 @@
+{
+  "request_id": "push-a00adc8",
+  "request_source": "source push",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "status": "success",
+  "reason": "",
+  "source_commit": "a00adc81a2c9514d5bd221e3253cbe3ac038dd51",
+  "engine_version": "6000.3.29f1",
+  "execution_backend": "GitHub-hosted ubuntu-latest runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
+  "tests": {
+    "editmode": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playmode": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "notes": [
+    "licence acquired (ULF 2425 bytes)",
+    "webgl build ok (5801303 bytes)"
+  ],
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46772085271",
+  "artifact": "unity-webgl-and-logs",
+  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
+  "finished_utc": "2026-12-01T23:47:04Z"
+}
