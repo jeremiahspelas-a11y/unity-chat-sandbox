@@ -1,0 +1,63 @@
+name: Unity Web sandbox
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Assets/**','Packages/**','ProjectSettings/**','.github/workflows/unity.yml']
+permissions:
+  contents: read
+concurrency:
+  group: unity-sandbox-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check license configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
+            echo 'Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Actions secrets.'
+            exit 1
+          fi
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: WebGL
+          buildName: UnitySandbox
+          buildMethod: SandboxBuild.Build
+          versioning: None
+      - name: Validate browser output
+        run: |
+          index=$(find build/WebGL -type f -name index.html -print -quit)
+          test -n "$index"
+          root=$(dirname "$index")
+          find "$root" -name '*.wasm' -print -quit | grep -q .
+          mkdir -p public
+          cp -a "$root"/. public/
+          touch public/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish build
+        id: deployment
+        uses: actions/deploy-pages@v4
