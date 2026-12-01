@@ -25,6 +25,12 @@ jobs:
             echo 'Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Actions secrets.'
             exit 1
           fi
+      - name: Validate project inputs
+        run: |
+          python3 -m json.tool Packages/manifest.json >/dev/null
+          test -s ProjectSettings/ProjectVersion.txt
+          test -s Assets/Editor/SandboxBuild.cs
+          test -s Assets/Scripts/PhysicsDemo.cs
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -44,6 +50,15 @@ jobs:
           mkdir -p public
           cp -a "$root"/. public/
           touch public/.nojekyll
+      - name: Record build provenance
+        run: |
+          printf '{"commit":"%s","run_id":"%s","unity_version":"6000.0.80f1"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > public/build-info.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unity-webgl
+          path: public/
+          if-no-files-found: error
+          retention-days: 3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
