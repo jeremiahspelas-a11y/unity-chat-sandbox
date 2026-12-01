@@ -16,7 +16,7 @@ public static class SandboxBuild {
         var obj=GameObject.CreatePrimitive(type); obj.name=name; obj.transform.position=position;
         obj.transform.localScale=scale; obj.GetComponent<Renderer>().sharedMaterial=material; return obj;
     }
-    public static void Build() {
+    public static void PrepareScene() {
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var ground=MaterialAsset("Ground",new Color(.23f,.31f,.34f));
         var blue=MaterialAsset("Ball",new Color(.1f,.62f,.92f));
@@ -43,6 +43,11 @@ public static class SandboxBuild {
         AssetDatabase.SaveAssets();
         PlayerSettings.productName="Unity Chat Sandbox";
         PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
+        Debug.Log("UNITY_SANDBOX_SCENE_READY");
+    }
+    public static void Build() {
+        PrepareScene();
+        const string scenePath="Assets/Sandbox.unity";
         string path="build/WebGL/UnitySandbox";
         var args=Environment.GetCommandLineArgs();
         for(int i=0;i+1<args.Length;i++) if(args[i]=="-customBuildPath") path=args[i+1];
