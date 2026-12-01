@@ -1,0 +1,5 @@
+{
+  "id": "req-002-playground",
+  "operations": ["validate", "test", "build", "publish"],
+  "note": "Revision 2: touch physics playground (Jenga tower, pyramid, dominoes, wrecking ball, tap-to-fire, blast, slow-mo) with 3 EditMode + 8 PlayMode tests."
+}
