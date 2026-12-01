@@ -1,71 +1,107 @@
-name: Unity Web sandbox
+name: Unity sandbox
+# Contract (see UNITY_HANDOFF.md):
+#  - Trigger: any push to main that changes requests/*.json (a "chat request") or project source.
+#    Ordinary ChatGPT triggers a run by committing requests/<id>.json through the GitHub connector.
+#  - Result: commit status "unity/sandbox" on the triggering commit + results/<id>.json and
+#    results/latest.json committed back to main by github-actions (never retriggers: results/ is not in
+#    the paths filter, and GITHUB_TOKEN pushes do not start workflows).
+#  - Licence: the Editor's bundled Unity Licensing Client acquires a Unity Personal ULF inside the
+#    container from the UNITY_EMAIL / UNITY_PASSWORD secrets and returns it when the job ends.
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    paths: ['Assets/**','Packages/**','ProjectSettings/**','.github/workflows/unity.yml']
+    paths: ['requests/**', 'Assets/**', 'Packages/**', 'ProjectSettings/**', 'ci/**', '.github/workflows/unity.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: unity-sandbox-${{ github.ref }}
-  cancel-in-progress: true
+  group: unity-sandbox
+  cancel-in-progress: false
+env:
+  UNITY_VERSION: 6000.3.29f1
+  UNITY_IMAGE: unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0
 jobs:
-  build:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
+    outputs:
+      request_id: ${{ steps.req.outputs.request_id }}
+      operations: ${{ steps.req.outputs.operations }}
+      valid: ${{ steps.req.outputs.valid }}
+      reason: ${{ steps.req.outputs.reason }}
+      source: ${{ steps.req.outputs.source }}
+      run_unity: ${{ steps.req.outputs.run_unity }}
+      publish: ${{ steps.req.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: req
+        run: python3 ci/request.py
+      - name: Mark commit pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQ_ID: ${{ steps.req.outputs.request_id }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" -f state=pending -f context=unity/sandbox \
+            -f description="Request ${REQ_ID} queued" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null
+
+  unity:
+    needs: plan
+    if: needs.plan.outputs.run_unity == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Check license configuration
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        run: |
-          if [ -z "$UNITY_LICENSE" ] || [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then
-            echo 'Configure UNITY_LICENSE, UNITY_EMAIL and UNITY_PASSWORD in Actions secrets.'
-            exit 1
-          fi
       - name: Validate project inputs
         run: |
           python3 -m json.tool Packages/manifest.json >/dev/null
-          test -s ProjectSettings/ProjectVersion.txt
-          test -s Assets/Editor/SandboxBuild.cs
-          test -s Assets/Scripts/PhysicsDemo.cs
-      - uses: game-ci/unity-builder@v4
+          grep -q "m_EditorVersion: ${UNITY_VERSION}" ProjectSettings/ProjectVersion.txt
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: unity-library-${{ env.UNITY_VERSION }}-webgl-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json') }}
+          restore-keys: unity-library-${{ env.UNITY_VERSION }}-webgl-
+      - name: Run Unity (licence, tests, WebGL build) in GameCI editor image
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: WebGL
-          buildName: UnitySandbox
-          buildMethod: SandboxBuild.Build
-          versioning: None
-      - name: Validate browser output
+          OPERATIONS: ${{ needs.plan.outputs.operations }}
         run: |
-          index=$(find build/WebGL -type f -name index.html -print -quit)
-          test -n "$index"
-          root=$(dirname "$index")
-          find "$root" -name '*.wasm' -print -quit | grep -q .
-          mkdir -p public
-          cp -a "$root"/. public/
-          touch public/.nojekyll
-      - name: Record build provenance
+          if [ -z "$UNITY_EMAIL" ] || [ -z "$UNITY_PASSWORD" ]; then echo "UNITY_EMAIL / UNITY_PASSWORD secrets are not set"; exit 1; fi
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e OPERATIONS -e HOME=/root \
+            -e UNITY_BIN=/opt/unity/Editor/Unity -e PROJECT=/work -e OUT=/work/artifacts \
+            -v "$PWD":/work -w /work "$UNITY_IMAGE" bash ci/unity-run.sh
+      - name: Summarise
+        if: always()
+        env:
+          REQ_ID: ${{ needs.plan.outputs.request_id }}
         run: |
-          printf '{"commit":"%s","run_id":"%s","unity_version":"6000.0.80f1"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > public/build-info.json
+          sudo chown -R "$(id -u)":"$(id -g)" artifacts Library 2>/dev/null || true
+          python3 ci/summarize.py artifacts || true
+          if [ -d artifacts/webgl ]; then printf '{"commit":"%s","run_id":"%s","request_id":"%s","unity_version":"%s","image":"%s"}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" "$REQ_ID" "$UNITY_VERSION" "$UNITY_IMAGE" > artifacts/webgl/build-info.json; fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: unity-webgl
-          path: public/
-          if-no-files-found: error
-          retention-days: 3
+          name: unity-webgl-and-logs
+          path: artifacts/
+          retention-days: 7
+          if-no-files-found: warn
       - uses: actions/upload-pages-artifact@v3
+        if: success() && needs.plan.outputs.publish == 'true'
         with:
-          path: public
+          path: artifacts/webgl
           retention-days: 1
+
   deploy:
-    needs: build
+    needs: [plan, unity]
+    if: needs.plan.outputs.publish == 'true' && needs.unity.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write
@@ -73,6 +109,53 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Publish build
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4
+
+  report:
+    needs: [plan, unity, deploy]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.run_unity == 'true'
+        continue-on-error: true
+        with: { name: unity-webgl-and-logs, path: artifacts }
+      - id: report
+        env:
+          REQ_ID: ${{ needs.plan.outputs.request_id }}
+          REQ_OPS: ${{ needs.plan.outputs.operations }}
+          REQ_VALID: ${{ needs.plan.outputs.valid }}
+          REQ_REASON: ${{ needs.plan.outputs.reason }}
+          REQ_SOURCE: ${{ needs.plan.outputs.source }}
+          REQ_RUN_UNITY: ${{ needs.plan.outputs.run_unity }}
+          REQ_PUBLISH: ${{ needs.plan.outputs.publish }}
+          UNITY_RESULT: ${{ needs.unity.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+        run: python3 ci/report.py
+      - name: Commit result manifest (does not retrigger)
+        env:
+          REQ_ID: ${{ needs.plan.outputs.request_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results/
+          git commit -m "Unity result ${REQ_ID} for ${GITHUB_SHA::7} [skip ci]" || exit 0
+          for i in 1 2 3 4; do git push origin HEAD:main && exit 0; sleep $((i*3)); git pull --rebase origin main; done
+          exit 1
+      - name: Set commit status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ steps.report.outputs.state || 'error' }}
+          DESC: ${{ steps.report.outputs.description || 'report step failed' }}
+        run: |
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" -f context=unity/sandbox \
+            -f state="$STATE" -f description="$DESC" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" >/dev/null

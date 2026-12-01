@@ -42,7 +42,9 @@ public static class SandboxBuild {
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         AssetDatabase.SaveAssets();
         PlayerSettings.productName="Unity Chat Sandbox";
-        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Disabled;
+        PlayerSettings.WebGL.compressionFormat=WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback=true; // GitHub Pages sends no Content-Encoding for .gz
+        PlayerSettings.WebGL.dataCaching=true;
         Debug.Log("UNITY_SANDBOX_SCENE_READY");
     }
     public static void Build() {
