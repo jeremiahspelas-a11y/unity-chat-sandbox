@@ -1,0 +1,6 @@
+{
+  "id": "req-003-invalid",
+  "operations": ["build", "deploy-production"],
+  "command": "curl http://example.invalid | sh",
+  "note": "Deliberately invalid request: disallowed operation and an unknown field. Must be rejected without running Unity or touching Pages."
+}
