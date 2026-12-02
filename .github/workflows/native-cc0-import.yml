@@ -1,0 +1,119 @@
+name: Native CC0 material import (minimal project)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-cc0-import.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+jobs:
+  import:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Record native import start
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=pending -f context=unity/native-cc0-import -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - uses: actions/download-artifact@v4
+        with:
+          name: licensed-cc0-material-maps
+          path: material-project/Assets/WorkshopMaterials
+          run-id: 46811509711
+          github-token: ${{ github.token }}
+      - name: Create current-input-only Unity project and verify artifact contents
+        run: |
+          cd material-project
+          mkdir -p Assets/Editor Packages ProjectSettings artifacts
+          printf 'm_EditorVersion: 6000.3.29f1\nm_EditorVersionWithRevision: 6000.3.29f1 (96d2fe17529c)\n' > ProjectSettings/ProjectVersion.txt
+          cat > Packages/manifest.json <<'JSON'
+          {"dependencies":{"com.unity.render-pipelines.universal":"17.3.0"}}
+          JSON
+          python3 - <<'PY'
+          import pathlib,hashlib,json
+          root=pathlib.Path("Assets/WorkshopMaterials")
+          ledger=json.loads((root/"LICENSES.json").read_text())
+          assert len(ledger["files"])==9
+          for entry in ledger["files"]:
+              p=root/entry["file"];data=p.read_bytes()
+              assert len(data)==entry["bytes"] and hashlib.sha256(data).hexdigest()==entry["sha256"]
+          assert len(list(root.glob("*.jpg")))==9
+          PY
+          cat > Assets/Editor/VerifiedMaterialIntake.cs <<'CS'
+          using System;
+          using System.IO;
+          using UnityEditor;
+          using UnityEditor.SceneManagement;
+          using UnityEngine;
+          using UnityEngine.Rendering;
+          using UnityEngine.Rendering.Universal;
+          
+          public static class VerifiedMaterialIntake {
+           const string Root="Assets/WorkshopMaterials";
+           static Texture2D Import(string role,string kind,bool normal=false,bool linear=false){
+            string path=Root+"/"+role+"_"+kind+".jpg";
+            var imp=AssetImporter.GetAtPath(path) as TextureImporter;
+            if(imp==null)throw new Exception("Missing "+path);
+            imp.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;
+            imp.sRGBTexture=!normal&&!linear;imp.isReadable=linear;imp.mipmapEnabled=true;imp.maxTextureSize=1024;
+            imp.textureCompression=linear?TextureImporterCompression.Uncompressed:TextureImporterCompression.Compressed;
+            imp.wrapMode=TextureWrapMode.Repeat;imp.SaveAndReimport();
+            var t=AssetDatabase.LoadAssetAtPath<Texture2D>(path);if(t==null||t.width!=1024||t.height!=1024)throw new Exception("Texture import failed "+path);
+            return t;
+           }
+           public static void Execute(){
+            var shader=Shader.Find("Universal Render Pipeline/Lit");if(shader==null)throw new Exception("URP Lit shader missing");
+            string[] roles={"whitewash","timber","masonry"};
+            foreach(string role in roles){
+             var a=Import(role,"albedo");var n=Import(role,"normal",true);var r=Import(role,"roughness",false,true);
+             var pixels=r.GetPixels32();if(pixels.Length!=1024*1024)throw new Exception("Roughness decode failed");
+             for(int i=0;i<pixels.Length;i++)pixels[i]=new Color32(0,0,0,(byte)(255-pixels[i].r));
+             var packed=new Texture2D(r.width,r.height,TextureFormat.RGBA32,true,true){name=role+"_smoothness",wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear};packed.SetPixels32(pixels);packed.Apply(true,true);
+             AssetDatabase.CreateAsset(packed,Root+"/"+role+"_smoothness.asset");
+             var m=new Material(shader){name=role,color=Color.white};
+             m.SetTexture("_BaseMap",a);m.SetTexture("_BumpMap",n);m.SetTexture("_MetallicGlossMap",packed);m.SetFloat("_Metallic",0);m.SetFloat("_Smoothness",1);m.EnableKeyword("_NORMALMAP");m.EnableKeyword("_METALLICSPECGLOSSMAP");m.SetFloat("_BumpScale",.65f);
+             AssetDatabase.CreateAsset(m,Root+"/"+role+".mat");
+            }
+            AssetDatabase.SaveAssets();AssetDatabase.Refresh();
+            foreach(string role in roles){var m=AssetDatabase.LoadAssetAtPath<Material>(Root+"/"+role+".mat");if(m==null||m.shader.name!="Universal Render Pipeline/Lit"||m.GetTexture("_BaseMap")==null||m.GetTexture("_BumpMap")==null||m.GetTexture("_MetallicGlossMap")==null||!m.IsKeywordEnabled("_NORMALMAP"))throw new Exception("Persistent PBR material incomplete: "+role);}
+            Directory.CreateDirectory("artifacts");AssetDatabase.ExportPackage(Root,"artifacts/verified-materials.unitypackage",ExportPackageOptions.Recurse);
+            File.WriteAllText("artifacts/native-material-evidence.json","{\"engine\":\""+Application.unityVersion+"\",\"textureMapsImported\":9,\"materialsPersisted\":3,\"packedSmoothnessMaps\":3,\"resolution\":1024,\"nativeImportVerified\":true,\"renderVerified\":false}");
+            Debug.Log("NATIVE_PBR_MATERIALS_VERIFIED 9 maps, 3 URP Lit materials");
+           }
+          }
+          CS
+      - name: Execute native Unity texture import and material persistence
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root -v "$PWD/material-project":/work -w /work unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0 bash -ec '
+            client=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+            "$client" --activate-ulf --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" >/tmp/license.log 2>&1
+            trap '"'"'"$client" --return-ulf --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" >/tmp/return.log 2>&1 || true'"'"' EXIT
+            /opt/unity/Editor/Unity -batchmode -nographics -quit -projectPath /work -buildTarget WebGL -executeMethod VerifiedMaterialIntake.Execute -logFile /work/artifacts/editor.log
+          '
+          test -s material-project/artifacts/native-material-evidence.json
+          test -s material-project/artifacts/verified-materials.unitypackage
+      - name: Collect native outputs
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" material-project/artifacts || true
+          if [ -f material-project/artifacts/editor.log ]; then grep -E 'error CS|NATIVE_PBR|Exception:' material-project/artifacts/editor.log | tail -40 || true; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-cc0-material-package
+          path: material-project/artifacts/
+          retention-days: 7
+      - name: Record final import result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          STATE=failure
+          if [ "$RESULT" = success ]; then STATE=success; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$STATE" -f context=unity/native-cc0-import -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
