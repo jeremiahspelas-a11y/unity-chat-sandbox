@@ -1,0 +1,10 @@
+{
+  "id": "req-004-green-ball",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Direct ChatGPT GitHub connector acceptance test: green launch ball."
+}
