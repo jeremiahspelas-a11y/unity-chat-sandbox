@@ -1,0 +1,2 @@
+# Clean Unity cottage lab
+Standalone Unity 6.3 project. No imported Orlane mesh, Blender, Three.js, or external geometry. ProBuilder and native Unity mesh/prefab/scene APIs. Synthetic cottage baseline, not a module-faithful reconstruction. Editor menu Cottage Studio > Generate native cottage. Native WebGL build and browser acceptance run on this branch. No deployment to existing farm site; separate hosting remains required.
