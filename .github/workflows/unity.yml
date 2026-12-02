@@ -84,6 +84,15 @@ jobs:
           python3 ci/summarize.py artifacts || true
           if [ -d artifacts/webgl ]; then printf '{"commit":"%s","run_id":"%s","request_id":"%s","unity_version":"%s","image":"%s"}\n' \
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$REQ_ID" "$UNITY_VERSION" "$UNITY_IMAGE" > artifacts/webgl/build-info.json; fi
+      - name: Verify farm startup and touch controls in browser before publishing
+        if: success() && needs.plan.outputs.publish == 'true'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/farm-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/farm-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory artifacts/webgl > "$RUNNER_TEMP/farm-server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/farm-browser/node_modules" node ci/farm-browser-check.cjs http://127.0.0.1:8765/ artifacts/browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

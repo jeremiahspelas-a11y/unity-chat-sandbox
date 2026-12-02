@@ -1,0 +1,10 @@
+{
+  "id": "req-009-farm-scorecard",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Persistent geometry/room metrics, direct browser startup + real touch controls and screenshots before deploy; retain original mesh import."
+}

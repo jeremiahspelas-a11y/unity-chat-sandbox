@@ -6,7 +6,11 @@ import {buildInterior} from './interior.mjs';
 const read=n=>JSON.parse(readFileSync(new URL(n,import.meta.url),'utf8'));
 const src=read('source-record.json'),pd=read('interior-plan.json'),h=src.blocks.find(b=>b.type==='house'),b=src.blocks.find(b=>b.type==='barn');
 const base=buildOriginalGeometry(THREE,h),edit=buildEditableHouse(THREE,h,base),barn=buildOriginalGeometry(THREE,b);
+const originalBarnPieces=Object.values(barn.groups).flat().length;
+const originalHouseGeometries=new Set(Object.values(base.groups).flat());
 const interior=buildInterior(THREE,h,base,edit,pd.plan,pd.foundation);
+const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
+const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
 const groups=new Map(), doors=[], round=n=>Math.round(n*100000)/100000;
 function add(g,kind,key,mat=null,transform=null,shift=origin){
@@ -92,7 +96,7 @@ for(const side of [-1,1]){
  exportDoor(hinge,hinge.name);
 }
 const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>({name:id,point:[(x+xx)/2*h.w/20,base.floorY-origin.y+.05,(z+zz)/2*h.d/28].map(round)}));
-const result={sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces:98};
+const result={sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

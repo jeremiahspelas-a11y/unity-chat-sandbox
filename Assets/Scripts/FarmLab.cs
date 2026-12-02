@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using System.Runtime.InteropServices;
 
 public sealed class FarmLab : MonoBehaviour {
     public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
@@ -9,11 +10,23 @@ public sealed class FarmLab : MonoBehaviour {
     readonly string[] names={"Common","Parents","Children","Hall","Kitchen"};
     float Scale=>Mathf.Max(1f,Screen.width/850f);
     bool Hud(Vector2 p)=>Screen.height-p.y<160*Scale;
+    #if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")] static extern void OrlaneFarmState(string state);
+    #endif
+    float nextMetric; int sampleFrames; float sampleSeconds;
+    void EmitMetrics(){
+        #if UNITY_WEBGL && !UNITY_EDITOR
+        string scene=SceneManager.GetActiveScene().name;
+        string state="{\"scene\":\""+scene+"\",\"ready\":true,\"roofVisible\":"+ (roof.activeSelf?"true":"false")+",\"eyeView\":"+(firstPerson?"true":"false")+",\"wideView\":"+(wide?"true":"false")+",\"doors\":"+doors.Length+",\"roomCount\":"+roomPoints.Length+",\"agentOnMesh\":"+(agent.isOnNavMesh?"true":"false")+",\"fps\":"+(sampleSeconds>0?sampleFrames/sampleSeconds:0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"}";
+        OrlaneFarmState(state);
+        #endif
+    }
     void Start(){
         Time.timeScale=1;Time.fixedDeltaTime=.02f;
         if(!agent.isOnNavMesh && NavMesh.SamplePosition(agent.transform.position,out var h,2,NavMesh.AllAreas))agent.Warp(h.position);
         Place();
         Debug.Log("ORLANE_FARM_LAB_READY");
+        EmitMetrics();
     }
     public bool Go(Vector3 p){
         if(!agent.isOnNavMesh || !NavMesh.SamplePosition(p,out var h,.7f,NavMesh.AllAreas)){message="No walkable surface";return false;}
@@ -28,6 +41,8 @@ public sealed class FarmLab : MonoBehaviour {
     }
     void SetDoor(GameObject d,bool open){var hinge=d.GetComponent<FarmHinge>();if(hinge!=null)hinge.SetOpen(open);else d.SetActive(!open);}
     void Update(){
+        sampleFrames++;sampleSeconds+=Time.unscaledDeltaTime;
+        if(Time.unscaledTime>=nextMetric){EmitMetrics();nextMetric=Time.unscaledTime+1;sampleFrames=0;sampleSeconds=0;}
         if(Input.touchCount>=2){float d=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(lastPinch>0&&!firstPerson)distance=Mathf.Clamp(distance-(d-lastPinch)*.025f,5,38);lastPinch=d;dragging=true;Place();return;}
         lastPinch=0;
         bool touch=Input.touchCount==1;

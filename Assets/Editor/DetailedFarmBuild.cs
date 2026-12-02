@@ -11,7 +11,7 @@ public static class DetailedFarmBuild {
     [Serializable] public class Part { public string name,kind; public float[] positions,normals,colors,uv;public int[] indices;public int pieces; }
     [Serializable] public class Door { public string name;public float[] pivot;public float closed,open; }
     [Serializable] public class Room {public string name;public float[] point;}
-    [Serializable] public class Data {public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class Data {public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -83,7 +83,42 @@ public static class DetailedFarmBuild {
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
         var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
+        RecordMetrics(d,root,lab);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
     }
+    [Serializable] class RoomMetric {public string name;public bool sampled,reachable;public float pathMeters;}
+    [Serializable] class Metrics {
+        public string sourceCommit,sourceBlob;
+        public float houseWidth,houseDepth,barnWidth,barnDepth;
+        public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
+        public RoomMetric[] routes;
+    }
+    static void RecordMetrics(Data d,Transform root,FarmLab lab){
+        var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
+        foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
+        // Static baked routes with doors inactive: diagnostics, not live traversal certification.
+        foreach(var door in lab.doors)door.SetActive(false);
+        Physics.SyncTransforms();
+        var routes=new List<RoomMetric>();
+        bool hasStart=NavMesh.SamplePosition(lab.agent.transform.position,out var start,1.0f,NavMesh.AllAreas);
+        foreach(var room in d.rooms){
+            var point=V(room.point);var route=new RoomMetric{name=room.name};
+            route.sampled=NavMesh.SamplePosition(point,out var end,.65f,NavMesh.AllAreas);
+            if(hasStart&&route.sampled){
+                var path=new NavMeshPath();
+                route.reachable=NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path)&&path.status==NavMeshPathStatus.PathComplete;
+                if(route.reachable){m.reachableRooms++;for(int i=1;i<path.corners.Length;i++)route.pathMeters+=Vector3.Distance(path.corners[i-1],path.corners[i]);}
+            }
+            routes.Add(route);
+        }
+        m.routes=routes.ToArray();
+        foreach(var door in lab.doors)door.SetActive(true);
+        var output=Environment.GetEnvironmentVariable("OUT");
+        if(string.IsNullOrEmpty(output))output="artifacts";
+        Directory.CreateDirectory(output);
+        File.WriteAllText(Path.Combine(output,"farm-metrics.json"),JsonUtility.ToJson(m,true));
+        Debug.Log("ORLANE_FARM_METRICS triangles="+m.triangles+" rooms="+m.reachableRooms+"/"+m.rooms);
+    }
+
 }
