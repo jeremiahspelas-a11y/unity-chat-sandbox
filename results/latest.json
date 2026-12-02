@@ -1,20 +1,21 @@
 {
-  "request_id": "req-013-imported-lighting-terrain-test",
-  "request_source": "requests/req-013-imported-lighting-terrain-test.json",
+  "request_id": "req-015-native-wall-preview-unblocked",
+  "request_source": "requests/req-015-native-wall-preview-unblocked.json",
   "operations": [
     "validate",
     "test",
-    "build"
+    "build",
+    "publish"
   ],
-  "status": "success",
-  "reason": "",
-  "source_commit": "c94a651e39c505f226f31024e0d583f04c3cec45",
+  "status": "failure",
+  "reason": "Unity or browser acceptance job failed; see run logs",
+  "source_commit": "70de7f68ebf93e36fd3084b5eafb679894574cd1",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 12,
-      "passed": 12,
+      "total": 13,
+      "passed": 13,
       "failed": 0,
       "skipped": 0
     },
@@ -33,35 +34,79 @@
     "barnWidth": 14.220000267028809,
     "barnDepth": 8.130000114440918,
     "originalHousePieces": 122,
-    "retainedHousePieces": 116,
+    "retainedHousePieces": 74,
     "originalBarnPieces": 98,
     "windowApertures": 4,
     "furnishingRecords": 15,
-    "meshGroups": 25,
-    "vertices": 12627,
-    "triangles": 5528,
-    "sourcePieces": 483,
+    "meshGroups": 30,
+    "vertices": 14403,
+    "triangles": 6116,
+    "sourcePieces": 532,
     "hingedDoors": 6,
     "rooms": 5,
     "reachableRooms": 5,
-    "renderers": 203,
-    "colliders": 54,
-    "terrainSamples": 18,
-    "terrainResolution": 257,
-    "cropLodGroups": 70,
-    "importedLanternInstances": 2,
-    "importedLanternMeshInstances": 6,
-    "importedLanternUniqueMeshes": 3,
-    "terrainSampleMaxError": 1.3053417205810547e-05,
+    "renderers": 136,
+    "colliders": 62,
+    "facade": {
+      "removedWindowDecorations": 36,
+      "limewashPatches": 36,
+      "assemblies": [
+        {
+          "side": "east",
+          "width": 0.7620010375976562,
+          "height": 1.0667998790740967,
+          "innerCasings": 1,
+          "outerCasings": 1,
+          "shutters": 2
+        },
+        {
+          "side": "east",
+          "width": 0.7620010375976562,
+          "height": 1.0667998790740967,
+          "innerCasings": 1,
+          "outerCasings": 1,
+          "shutters": 2
+        },
+        {
+          "side": "west",
+          "width": 0.7620010375976562,
+          "height": 1.0667998790740967,
+          "innerCasings": 1,
+          "outerCasings": 1,
+          "shutters": 2
+        },
+        {
+          "side": "west",
+          "width": 0.7620010375976562,
+          "height": 1.0667998790740967,
+          "innerCasings": 1,
+          "outerCasings": 1,
+          "shutters": 2
+        }
+      ]
+    },
+    "hearth": {
+      "x": 0.6100000143051147,
+      "z": 7.586249828338623,
+      "width": 0.9150000214576721,
+      "depth": 1.190000057220459,
+      "floor": 0.630840003490448,
+      "height": 1.6763999462127686,
+      "oldStackCount": 1,
+      "removedPieces": 2
+    },
+    "roofTrianglesCut": 6,
+    "occlusionVertices": 13329,
+    "materialTextureCount": 13,
     "routes": [
       {
         "name": "common",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 5.825479507446289,
+        "pathMeters": 5.886678695678711,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6475000381469727,
+          "y": 0.6500000953674316,
           "z": 2.231250047683716
         },
         "pathStatus": "PathComplete"
@@ -70,10 +115,10 @@
         "name": "parents",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.554948806762695,
+        "pathMeters": 10.616147994995117,
         "sampledPoint": {
           "x": 1.8450000286102295,
-          "y": 0.6475000381469727,
+          "y": 0.6500000953674316,
           "z": 4.016250133514404
         },
         "pathStatus": "PathComplete"
@@ -82,10 +127,10 @@
         "name": "children",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 11.283731460571289,
+        "pathMeters": 11.344930648803711,
         "sampledPoint": {
           "x": 4.727499961853027,
-          "y": 0.6475000381469727,
+          "y": 0.6500000953674316,
           "z": 4.016250133514404
         },
         "pathStatus": "PathComplete"
@@ -94,10 +139,10 @@
         "name": "hall",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 8.026603698730469,
+        "pathMeters": 8.08780288696289,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6475000381469727,
+          "y": 0.6500000953674316,
           "z": 4.462500095367432
         },
         "pathStatus": "PathComplete"
@@ -106,10 +151,10 @@
         "name": "kitchen",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.693962097167969,
+        "pathMeters": 10.75516128540039,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6475000381469727,
+          "y": 0.6500000953674316,
           "z": 7.139999866485596
         },
         "pathStatus": "PathComplete"
@@ -119,7 +164,7 @@
   "browser_metrics": {
     "url": "http://127.0.0.1:8765/",
     "mode": "headless Chromium software-rendered, phone viewport",
-    "passed": true,
+    "passed": false,
     "checks": {
       "http200": true,
       "directFarmStartup": true,
@@ -127,23 +172,32 @@
       "agentOnMesh": true,
       "roofCutaway": true,
       "eyeView": true,
-      "farmWide": true
+      "farmWide": true,
+      "allElevationsCaptured": true,
+      "nativeUnityWallReady": true
     },
     "screenshots": [
       "01-exterior.png",
       "02-cutaway.png",
       "03-eye-view.png",
-      "04-farm-wide.png"
+      "04-farm-wide.png",
+      "elevation-north.png",
+      "elevation-east.png",
+      "elevation-south.png",
+      "elevation-west.png",
+      "native-wall-front.png"
     ],
     "samples": [
-      3.51,
-      4.35,
-      3.52,
-      3.54,
-      3.54
+      3.57,
+      3.94,
+      3.72,
+      3.67,
+      3.69
     ],
-    "errors": [],
-    "startupSeconds": 5.152,
+    "errors": [
+      "TimeoutError: page.waitForEvent: Timeout 15000ms exceeded while waiting for event \"console\"\n=========================== logs ===========================\nwaiting for event \"console\"\n============================================================"
+    ],
+    "startupSeconds": 4.431,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -153,17 +207,17 @@
       "doors": 6,
       "roomCount": 5,
       "agentOnMesh": true,
-      "night": false,
-      "fps": 0.42
+      "facadeIndex": -1,
+      "fps": 0.47
     },
-    "emulatedFpsMedian": 3.54
+    "emulatedFpsMedian": 3.69
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (31047142 bytes)"
+    "webgl build ok (15792869 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46802535718",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46806887166",
   "artifact": "unity-webgl-and-logs",
   "playable_url": null,
-  "finished_utc": "2026-12-02T04:03:45Z"
+  "finished_utc": "2026-12-02T04:23:29Z"
 }
