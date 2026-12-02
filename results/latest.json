@@ -1,22 +1,22 @@
 {
-  "request_id": "req-024-native-audio-webgl",
-  "request_source": "requests/req-024-native-audio-webgl.json",
+  "request_id": "req-025-native-farm-chrome-gate",
+  "request_source": "requests/req-025-native-farm-chrome-gate.json",
   "operations": [
     "validate",
     "test",
     "build",
     "publish"
   ],
-  "status": "failure",
-  "reason": "tests failed",
-  "source_commit": "4057509ea84d5c04ba2470df19e6c85a4dfac541",
+  "status": "success",
+  "reason": "",
+  "source_commit": "f1464cf267d373b27771992ec24da49f41194f92",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
       "total": 27,
-      "passed": 26,
-      "failed": 1,
+      "passed": 27,
+      "failed": 0,
       "skipped": 0
     },
     "playmode": {
@@ -188,13 +188,62 @@
       }
     ]
   },
-  "browser_metrics": null,
+  "browser_metrics": {
+    "url": "http://127.0.0.1:8765/",
+    "mode": "headless Chromium software-rendered, phone viewport",
+    "passed": true,
+    "checks": {
+      "http200": true,
+      "directFarmStartup": true,
+      "roofInitiallyVisible": true,
+      "agentOnMesh": true,
+      "roofCutaway": true,
+      "eyeView": true,
+      "farmWide": true,
+      "allElevationsCaptured": true,
+      "hearthInspectionCaptured": true
+    },
+    "screenshots": [
+      "01-exterior.png",
+      "02-cutaway.png",
+      "03-eye-view.png",
+      "04-farm-wide.png",
+      "elevation-north.png",
+      "elevation-east.png",
+      "elevation-south.png",
+      "elevation-west.png",
+      "kitchen-hearth.png"
+    ],
+    "samples": [
+      4.51,
+      6.06,
+      5.42,
+      5.45,
+      5.23
+    ],
+    "errors": [],
+    "browser": "chrome",
+    "startupSeconds": 4.996,
+    "initialState": {
+      "scene": "FarmLab",
+      "ready": true,
+      "roofVisible": true,
+      "eyeView": false,
+      "wideView": false,
+      "doors": 6,
+      "roomCount": 5,
+      "agentOnMesh": true,
+      "facadeIndex": -1,
+      "fps": 0.4
+    },
+    "emulatedFpsMedian": 5.42
+  },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "tests failed"
+    "webgl build ok (28463042 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46924575052",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46926025578",
   "artifact": "unity-webgl-and-logs",
-  "playable_url": null,
-  "finished_utc": "2026-12-02T16:27:25Z"
+  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
+  "finished_utc": "2026-12-02T16:54:43Z"
 }
