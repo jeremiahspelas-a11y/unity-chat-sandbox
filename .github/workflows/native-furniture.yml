@@ -1,0 +1,42 @@
+name: Native furniture workshop
+on:
+  push:
+    branches: [native-furniture-workshop]
+    paths: ['.github/workflows/native-furniture.yml', 'Assets/Editor/NativeFurnitureWorkshop.cs', 'Assets/Scripts/NativeFurnitureOrbit.cs']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-furniture-workshop
+  cancel-in-progress: false
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run licensed Unity Editor asset authoring and build
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          mkdir -p artifacts
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root -v "$PWD":/work -w /work unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0 bash -ec '
+            client=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
+            "$client" --activate-ulf --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" >/tmp/license.log 2>&1
+            trap '"'"'"$client" --return-ulf --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" >/tmp/return.log 2>&1 || true'"'"' EXIT
+            /opt/unity/Editor/Unity -batchmode -nographics -quit -projectPath /work -buildTarget WebGL -executeMethod NativeFurnitureWorkshop.Build -logFile /work/artifacts/editor.log
+          '
+          test -s artifacts/native-furniture.unitypackage
+          test -s artifacts/native-workshop.json
+          test -s artifacts/webgl/index.html
+          find artifacts/webgl -type f -name "*.wasm*" | grep -q .
+      - name: Collect actual editor outputs
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" artifacts || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-furniture-workshop
+          path: artifacts/
+          retention-days: 7
