@@ -21,8 +21,12 @@ Shader "Orlane/SourceSurface" {
    else if(_Style<5.5){v=.75+.18*noise(q*80);o.Metallic=.55;}
    else if(_Style<6.5){v=.66+.18*noise(q*3);o.Emission=i.tint.rgb*.11;}
    else if(_Style<7.5){v=.64+.36*noise(float2(q.x*105,q.y*9));}
-   else {v=.83+.21*noise(q*21)+.06*noise(q*91);}
-   o.Albedo=max(.002,i.tint.rgb*v);o.Smoothness=_Glossiness;o.Alpha=1;
+   else if(_Style<8.5){v=.83+.21*noise(q*21)+.06*noise(q*91);}
+   // Lime finish: fine mineral granularity, restrained mottling, dampening near the base.
+   // No false plank seams or simulated exposed framing.
+   else if(_Style<9.5){v=.91+.055*noise(q*4)+.035*noise(q*67);o.Smoothness=.04;}
+   else {v=.30+.12*noise(q*35);}
+   o.Albedo=max(.002,i.tint.rgb*v);o.Smoothness=_Style>8.5?.04:_Glossiness;o.Alpha=1;
   }
   ENDCG
  } FallBack "Diffuse"

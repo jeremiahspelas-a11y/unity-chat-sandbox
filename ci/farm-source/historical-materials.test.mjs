@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {sourceSurface,interiorSurface} from './historical-materials.mjs';
+const wall={},trim={},roof={},patches=new Set([wall]);
+assert.equal(sourceSurface('wall',wall,true,patches),'limewash');
+assert.equal(sourceSurface('wall',trim,true,patches),'wall');
+assert.equal(sourceSurface('wall',wall,false,patches),'wall');
+assert.equal(sourceSurface('roof',roof,true,patches),'roof');
+assert.equal(interiorSurface('hearth slab','plaster'),'stone');
+assert.equal(interiorSurface('firebox back','plaster'),'stone');
+assert.equal(interiorSurface('hearth cheek','plaster'),'stone');
+assert.equal(interiorSurface('firebox floor','plaster'),'soot');
+assert.equal(interiorSurface('parents lintel','plaster'),'plaster');
+assert.equal(interiorSurface('bedpost','wood'),'wood');
+console.log('HISTORICAL_SURFACE_PREFLIGHT_OK 10 checks');

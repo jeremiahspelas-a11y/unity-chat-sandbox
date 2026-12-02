@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {compileSite} from './site-recipe.mjs';
+import {sourceSurface,interiorSurface} from './historical-materials.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildOriginalGeometry} from './original-generator.mjs';
 import {buildEditableHouse} from './editable-shell.mjs';
@@ -13,6 +14,7 @@ const interior=buildInterior(THREE,h,base,edit,pd.plan,pd.foundation);
 const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
 const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
+const plasterPatches=new Set(edit.wallPatches);
 const groups=new Map(), doors=[], round=n=>Math.round(n*100000)/100000;
 function add(g,kind,key,mat=null,transform=null,shift=origin){
  if(!g.attributes.position)throw Error('Missing positions '+key);
@@ -33,7 +35,8 @@ function add(g,kind,key,mat=null,transform=null,shift=origin){
 }
 function groupGeometry(model,scope,cuttable){
  for(const [kind,gs] of Object.entries(model.groups))for(const g of gs){g.computeBoundingBox();const cut=cuttable&&(kind==='roof'||(kind==='wall'&&g.boundingBox.min.y>model.floorY+2.05));
-  add(g,kind,scope+'_'+(cut?'roof_':'body_')+kind);
+  const surface=sourceSurface(kind,g,scope==='house'&&h.style==='white',plasterPatches);
+  add(g,surface,scope+'_'+(cut?'roof_':'body_')+surface);
  }
 }
 function kindFor(mesh){
@@ -53,7 +56,7 @@ groupGeometry(edit,'house',true);
 interior.root.updateMatrixWorld(true);
 const doorSet=new Set(interior.doorNodes);
 interior.root.traverse(m=>{if(!m.isMesh)return;let p=m.parent;while(p){if(doorSet.has(p))return;p=p.parent;}
- const kind=kindFor(m),floor=m.name==='floorboard'||m.name==='removable plank'||m.name==='pocket base';
+ const kind=interiorSurface(m.name,kindFor(m)),floor=m.name==='floorboard'||m.name==='removable plank'||m.name==='pocket base';
  add(m.geometry,kind,'interior_'+(floor?'floor_':'body_')+kind,m.material.color,m.matrixWorld);
 });
 for(const g of edit.doorNodes)exportDoor(g,g.name);
@@ -101,7 +104,14 @@ const site=compileSite(read('site-recipe.json'),h,pd.plan,base.floorY-origin.y+.
 const rooms=site.rooms;
 const heightDatum=Math.min(...h.heightSamples.map(s=>s.y));
 const terrainSamples=[...h.heightSamples,...b.heightSamples].map(s=>({x:round(s.x-(h.c[0]-h.w/2)),z:round(s.z-(h.c[1]-h.d/2)),y:round(s.y-heightDatum)}));
-const result={site,terrainSamples,sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+// Determine whether an exterior chimney candidate is actually above the kitchen hearth.
+const hearthItem=interior.metrics.items.find(i=>i.kind==='hearth');
+const hearthCenter=[(hearthItem.bounds[0]+hearthItem.bounds[2])/2-origin.x,(hearthItem.bounds[1]+hearthItem.bounds[3])/2-origin.z];
+const stacks=base.groups.stone.flatMap(g=>{g.computeBoundingBox();const q=g.boundingBox,s=q.getSize(new THREE.Vector3()),c=q.getCenter(new THREE.Vector3());
+ return q.max.y>base.floorY+base.wallHeight+0.25&&s.y>.45&&s.x<1.4&&s.z<1.4?[{x:round(c.x-origin.x),z:round(c.z-origin.z),height:round(s.y),top:round(q.max.y-origin.y)}]:[];});
+const nearestStackDistance=stacks.length?Math.min(...stacks.map(s=>Math.hypot(s.x-hearthCenter[0],s.z-hearthCenter[1]))):-1;
+const historical={wallFinish:'limewash-analogue',wallConstruction:'undetermined',roofStructure:'undetermined',limewashPatches:plasterPatches.size,hearthCenter,stacks,nearestStackDistance:round(nearestStackDistance),flueVerified:false};
+const result={historical,site,terrainSamples,sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

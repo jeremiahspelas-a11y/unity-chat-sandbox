@@ -12,7 +12,9 @@ public static class DetailedFarmBuild {
     [Serializable] public class Door { public string name;public float[] pivot;public float closed,open; }
     [Serializable] public class Room {public string name;public float[] point;}
     [Serializable] public class TerrainSample { public float x,y,z; }
-    [Serializable] public class Data {public OrlaneSiteRecipe site;public TerrainSample[] terrainSamples;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class StackRecord {public float x,z,height,top;}
+    [Serializable] public class Historical {public string wallFinish,wallConstruction,roofStructure;public int limewashPatches;public float[] hearthCenter;public StackRecord[] stacks;public float nearestStackDistance;public bool flueVerified;}
+    [Serializable] public class Data {public Historical historical;public OrlaneSiteRecipe site;public TerrainSample[] terrainSamples;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -22,7 +24,7 @@ public static class DetailedFarmBuild {
         var shader=Shader.Find("Orlane/SourceSurface");if(shader==null)throw new Exception("SourceSurface shader missing");
         string path=Generated+"/mat_"+kind+".mat";m=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}m.shader=shader;
-        float style=kind=="roof"?2:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:1;
+        float style=kind=="roof"?2:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:kind=="limewash"?9:kind=="soot"?10:1;
         m.SetFloat("_Style",style);m.SetFloat("_Glossiness",kind.StartsWith("glass")?.65f:.12f);m.enableInstancing=true;EditorUtility.SetDirty(m);mats[kind]=m;return m;
     }
     static Material Plain(string name,Color c){
@@ -126,6 +128,7 @@ public static class DetailedFarmBuild {
     [Serializable] class RoomMetric {public string name;public bool sampled,reachable;public float pathMeters;public Vector3 sampledPoint;public string pathStatus;}
     [Serializable] class Metrics {
         public string sourceCommit,sourceBlob,siteId;
+        public Historical historical;
         public int triangleBudget,buildByteBudget;
         public float minimumReachableRoomFraction;
         public bool requireBrowser;
@@ -135,7 +138,7 @@ public static class DetailedFarmBuild {
     }
     static void RecordMetrics(Data d,Transform root,FarmLab lab,Terrain terrain){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
-        m.siteId=d.site.siteId;m.triangleBudget=d.site.budgets.maxSourceTriangles;m.buildByteBudget=d.site.budgets.maxBuildBytes;m.minimumReachableRoomFraction=d.site.budgets.minimumReachableRoomFraction;m.requireBrowser=d.site.budgets.requireBrowser;
+        m.historical=d.historical;m.siteId=d.site.siteId;m.triangleBudget=d.site.budgets.maxSourceTriangles;m.buildByteBudget=d.site.budgets.maxBuildBytes;m.minimumReachableRoomFraction=d.site.budgets.minimumReachableRoomFraction;m.requireBrowser=d.site.budgets.requireBrowser;
         m.terrainSamples=d.terrainSamples.Length;m.terrainResolution=terrain.terrainData.heightmapResolution;m.terrainSampleMaxError=FarmTerrainTools.MaxSampleError(terrain,d.terrainSamples);m.cropLodGroups=root.GetComponentsInChildren<LODGroup>().Length;
         var lampMeshes=new HashSet<Mesh>();foreach(var lamp in lab.lighting.lamps){m.importedLanternInstances++;foreach(var mf in lamp.transform.parent.GetComponentsInChildren<MeshFilter>()){m.importedLanternMeshInstances++;lampMeshes.Add(mf.sharedMesh);}}m.importedLanternUniqueMeshes=lampMeshes.Count;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}

@@ -17,6 +17,7 @@ if [ ! -f "$SRC/node_modules/three/package.json" ]; then
  tar -xzf "$CACHE/three.tgz" --strip-components=1 -C "$SRC/node_modules/three"
 fi
 node "$SRC/site-recipe.test.mjs"
+node "$SRC/historical-materials.test.mjs"
 node "$SRC/export.mjs" "$ROOT/Assets/FarmGenerated/source.json"
 
 # Khronos sample asset (Microsoft / Frank Galligan, CC0). Track fetched bytes and provenance.

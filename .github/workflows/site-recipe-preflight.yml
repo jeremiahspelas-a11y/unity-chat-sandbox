@@ -16,3 +16,4 @@ jobs:
         with:
           node-version: '22'
       - run: node ci/farm-source/site-recipe.test.mjs
+      - run: node ci/farm-source/historical-materials.test.mjs
