@@ -3,6 +3,15 @@
     "com.unity.test-framework": "1.6.0",
     "com.unity.modules.imgui": "1.0.0",
     "com.unity.modules.jsonserialize": "1.0.0",
-    "com.unity.modules.physics": "1.0.0"
+    "com.unity.modules.physics": "1.0.0",
+    "com.unity.ai.navigation": "2.0.17",
+    "com.unity.probuilder": "6.1.4",
+    "com.unity.behavior": "1.0.17",
+    "com.unity.splines": "2.9.2",
+    "com.unity.cinemachine": "3.1.8",
+    "com.unity.animation.rigging": "1.4.1",
+    "com.unity.test-framework.performance": "3.7.0",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.animation": "1.0.0"
   }
 }

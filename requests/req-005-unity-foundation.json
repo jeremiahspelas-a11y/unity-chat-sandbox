@@ -1,0 +1,10 @@
+{
+  "id": "req-005-unity-foundation",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Resolve seven official Unity packages; exercise synthetic wall occlusion and NavMesh routing; preserve physics playground tests."
+}
