@@ -1,0 +1,10 @@
+{
+  "id": "req-022-ridge-and-material-finish",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Fix 7 floating ridge caps by roof grouping; matching roof shingle skin, real wool, grass, soil and stair/fence textures; preserve 021 stairs and architectural layout; native cutaway/material regression and actual renders."
+}

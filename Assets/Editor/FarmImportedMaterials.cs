@@ -7,6 +7,10 @@ public static class FarmImportedMaterials {
     public static string Id(string role){
         if(role=="limewash"||role=="plaster")return "Plaster001";
         if(role=="stone")return "Bricks087";
+        if(role=="cloth")return "Fabric032";
+        if(role=="grass")return "Grass004";
+        if(role=="earth")return "Ground066";
+        if(role=="roof"||role=="roofridge")return "Planks009";
         if(role=="wood"||role=="wall"||role=="windowtrim"||role=="shutters")return "Planks009";
         return null;
     }
@@ -30,13 +34,22 @@ public static class FarmImportedMaterials {
         m.SetTexture("_NormalMap",Map(id,"NormalGL",true,true));
         m.SetFloat("_ImportedPBR",1);
     }
+    // Native Standard shader for yard and route surfaces. Keep roughness matte; color and normal are acquired maps.
+    public static void ApplyStandard(Material m,string role,Vector2 scale){
+        var id=Id(role);if(id==null)throw new Exception("Missing finish role "+role);
+        m.SetTexture("_MainTex",Map(id,"Color",false,false));m.SetTextureScale("_MainTex",scale);
+        m.SetTexture("_BumpMap",Map(id,"NormalGL",true,true));m.SetTextureScale("_BumpMap",scale);m.EnableKeyword("_NORMALMAP");
+        m.SetFloat("_BumpScale",role=="grass"?.35f:.55f);m.SetFloat("_Glossiness",.08f);EditorUtility.SetDirty(m);
+    }
     public static void MapGeometry(Mesh mesh,string role){
         if(Id(role)==null)return;
+        // Roof skins already carry oriented eave-to-ridge UVs from the original generator.
+        if(role=="roof"){mesh.RecalculateTangents();return;}
         var v=mesh.vertices;var n=mesh.normals;var uv=new Vector2[v.Length];
         for(int i=0;i<v.Length;i++){
             var a=new Vector3(Mathf.Abs(n[i].x),Mathf.Abs(n[i].y),Mathf.Abs(n[i].z));
             uv[i]=a.y>Mathf.Max(a.x,a.z)?new Vector2(v[i].x,v[i].z):a.x>a.z?new Vector2(v[i].z,v[i].y):new Vector2(v[i].x,v[i].y);
-            uv[i]*=.65f;
+            uv[i]*=role=="cloth"?4f:.65f;
         }
         mesh.uv=uv;mesh.RecalculateTangents();
     }

@@ -66,9 +66,18 @@ function add(g,kind,key,mat=null,transform=null,shift=origin){
  const ix=geo.index;for(let i=0;i<(ix?ix.count:p.count);i+=3){let a=ix?ix.getX(i):i,bb=ix?ix.getX(i+1):i+1,cc=ix?ix.getX(i+2):i+2;o.indices.push(off+a,off+cc,off+bb);}
  o.pieces++;
 }
+// The original seven stone ridge caps belong to the roof, not the ground/foundation mesh.
+// Classify by actual original dimensions and elevation, preserving geometry and all other stone.
+const roofFinish={houseRidgeCaps:0,barnRidgeCaps:0,houseRoofUndersides:0};
 function groupGeometry(model,scope,cuttable){
- for(const [kind,gs] of Object.entries(model.groups))for(const g of gs){g.computeBoundingBox();const cut=cuttable&&(kind==='roof'||(kind==='wall'&&g.boundingBox.min.y>model.floorY+2.05));
-  const material=scope==='house'&&kind==='wall'&&facade.patches.has(g)?'limewash':kind;
+ for(const [kind,gs] of Object.entries(model.groups))for(const g of gs){
+  g.computeBoundingBox();const size=g.boundingBox.getSize(new THREE.Vector3());
+  const ridge=kind==='stone'&&Math.abs(size.y-.16)<.002&&Math.abs(Math.min(size.x,size.z)-.28)<.002&&g.boundingBox.min.y>model.floorY+model.wallHeight;
+  const underside=kind==='wall'&&isRoofUnderside(g,model);
+  if(ridge)roofFinish[scope==='house'?'houseRidgeCaps':'barnRidgeCaps']++;
+  if(underside&&scope==='house')roofFinish.houseRoofUndersides++;
+  const cut=cuttable&&(ridge||kind==='roof'||underside||(kind==='wall'&&g.boundingBox.min.y>model.floorY+2.05));
+  const material=ridge?'roofridge':scope==='house'&&kind==='wall'&&facade.patches.has(g)?'limewash':kind;
   let geometry=g;
   if(kind==='roof'||(kind==='wall'&&isRoofUnderside(g,model))){
    const top=kind==='roof',fixed=orientRoofGeometry(g,top?1:-1);geometry=fixed.geometry;
@@ -146,7 +155,9 @@ const shell=cleanWallShell(groups.get('house_body_limewash'));
 if(shell.metrics.internalFacePairsRemoved!==36||shell.metrics.trianglesAfter!==288||shell.metrics.exposedQuadsPreserved!==144)throw Error('Unexpected Twaine wall shell cleanup '+JSON.stringify(shell.metrics));
 groups.set(shell.part.name,shell.part);
 console.log('WALL_SHELL_CLEANUP_OK '+JSON.stringify(shell.metrics));
-const result={accessCleanup,wallShell:shell.metrics,roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+if(roofFinish.houseRidgeCaps!==7)throw Error('Ridge cap regression '+JSON.stringify(roofFinish));
+console.log('ROOF_FINISH_OK '+JSON.stringify(roofFinish));
+const result={roofFinish,accessCleanup,wallShell:shell.metrics,roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

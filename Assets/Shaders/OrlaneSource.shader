@@ -30,6 +30,24 @@ Shader "Orlane/SourceSurface" {
    o.Occlusion=lerp(.45,1,saturate(i.tint.a));
    o.Smoothness=min(_Glossiness,1-detail.a);o.Alpha=1;
    if(_ImportedPBR>.5){float2 uv=i.uv_BaseMap; float3 albedo=tex2D(_BaseMap,uv).rgb; o.Albedo=albedo*lerp(1,i.tint.rgb,(_Style>7.5&&_Style<9.5)?.12:.72);o.Smoothness=1-tex2D(_RoughnessMap,uv).r;o.Normal=UnpackNormal(tex2D(_NormalMap,uv));
+      if(_Style>1.5&&_Style<2.5){
+       // Wooden shingles: use original roof-aligned UVs, staggered courses and real timber grain.
+       float row=floor(uv.y*6.5);
+       float2 sh=float2(uv.x*5.2+fmod(row,2)*.5,uv.y*6.5);
+       float2 f=frac(sh);float seam=min(min(f.x,1-f.x),f.y);
+       float variation=.82+.25*hash(floor(sh));
+       float edge=lerp(.56,1,smoothstep(.008,.055,seam));
+       float woodGrain=dot(albedo,float3(.2126,.7152,.0722));
+       o.Albedo=lerp(float3(.19,.115,.075),float3(.43,.29,.17),woodGrain)*variation*edge;
+       o.Normal=normalize(float3(o.Normal.xy*.35,o.Normal.z));
+       o.Smoothness=min(.13,o.Smoothness);
+      }
+      if(_Style>10.5){
+       float grain=dot(albedo,float3(.2126,.7152,.0722));
+       o.Albedo=lerp(float3(.19,.115,.075),float3(.43,.29,.17),grain);
+       o.Normal=normalize(float3(o.Normal.xy*.35,o.Normal.z));o.Smoothness=min(.13,o.Smoothness);
+      }
+      if(_Style>3.5&&_Style<4.5){o.Albedo=albedo*lerp(.45,i.tint.rgb*1.8,.85);o.Normal=normalize(float3(o.Normal.xy*.45,o.Normal.z));o.Smoothness=min(.08,o.Smoothness);}
       if(_Style>8.5&&_Style<9.5){
        float mineral=saturate(dot(albedo,float3(.2126,.7152,.0722)));
        o.Albedo=lerp(float3(.65,.61,.54),float3(.88,.85,.77),mineral);

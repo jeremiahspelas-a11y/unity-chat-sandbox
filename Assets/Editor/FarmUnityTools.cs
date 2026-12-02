@@ -30,7 +30,8 @@ public static class FarmUnityTools {
         var pb=ShapeGenerator.GenerateCube(PivotLocation.Center,dimensions);
         try{
             pb.ToMesh();pb.Refresh();
-            var mesh=Persist(UnityEngine.Object.Instantiate(pb.GetComponent<MeshFilter>().sharedMesh),"PB_"+name.Replace(" ","_"));
+            var candidate=UnityEngine.Object.Instantiate(pb.GetComponent<MeshFilter>().sharedMesh);candidate.RecalculateTangents();
+            var mesh=Persist(candidate,"PB_"+name.Replace(" ","_"));
             var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=pos;
             g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=wood;
             var c=g.AddComponent<BoxCollider>();c.center=mesh.bounds.center;c.size=mesh.bounds.size;
@@ -54,7 +55,7 @@ public static class FarmUnityTools {
         var mesh=new Mesh{name=name};mesh.vertices=v;mesh.uv=uv;mesh.triangles=triangles;mesh.RecalculateNormals();mesh.RecalculateBounds();
         // Ensure the generated road is upward-facing on either spline orientation.
         if(mesh.normals[0].y<0){for(int i=0;i<triangles.Length;i+=3){int temp=triangles[i+1];triangles[i+1]=triangles[i+2];triangles[i+2]=temp;}mesh.triangles=triangles;mesh.RecalculateNormals();}
-        mesh=Persist(mesh,"Spline_"+name.Replace(" ","_"));
+        mesh.RecalculateTangents();mesh=Persist(mesh,"Spline_"+name.Replace(" ","_"));
         g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=earth;
         return container;
     }

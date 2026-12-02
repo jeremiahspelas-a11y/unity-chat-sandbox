@@ -18,7 +18,9 @@
         "wood",
         "wall",
         "windowtrim",
-        "shutters"
+        "shutters",
+        "roof",
+        "roofridge"
       ],
       "note": "Weathered timber boards; source vertex tint retained for painted trim."
     },
@@ -28,6 +30,27 @@
         "stone"
       ],
       "note": "Old stone masonry visual analogue; not proof of local quarry."
+    },
+    {
+      "id": "Fabric032",
+      "roles": [
+        "cloth"
+      ],
+      "note": "Neutral wool surface, tinted to original bedding colors."
+    },
+    {
+      "id": "Grass004",
+      "roles": [
+        "grass"
+      ],
+      "note": "Short grass, ground material; 1.4 m repeat."
+    },
+    {
+      "id": "Ground066",
+      "roles": [
+        "earth"
+      ],
+      "note": "Photogrammetric brown soil for paths and vegetable beds."
     }
   ]
 }

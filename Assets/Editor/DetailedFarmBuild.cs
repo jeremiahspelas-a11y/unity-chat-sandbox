@@ -17,7 +17,8 @@ public static class DetailedFarmBuild {
     [Serializable] public class RoofOrientation {public int topTriangles,undersideTriangles,topCorrections,undersideCorrections;}
     [Serializable] public class WallShell {public int wallPatches,verticesBefore,verticesAfter,trianglesBefore,trianglesAfter,internalFacePairsRemoved,exposedQuadsPreserved;}
     [Serializable] public class AccessCleanup {public int legacyFrontStepsRemoved,legacyRearStepsRemoved,cornerBoardsRemoved;}
-    [Serializable] public class Data {public AccessCleanup accessCleanup;public WallShell wallShell;public RoofOrientation roofOrientation;public HearthGeometry hearth;public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class RoofFinish {public int houseRidgeCaps,barnRidgeCaps,houseRoofUndersides;}
+    [Serializable] public class Data {public RoofFinish roofFinish;public AccessCleanup accessCleanup;public WallShell wallShell;public RoofOrientation roofOrientation;public HearthGeometry hearth;public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -27,7 +28,7 @@ public static class DetailedFarmBuild {
         var shader=Shader.Find("Orlane/SourceSurface");if(shader==null)throw new Exception("SourceSurface shader missing");
         string path=Generated+"/mat_"+kind+".mat";m=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}m.shader=shader;
-        float style=kind=="roof"?2:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:kind=="limewash"?9:kind=="soot"?10:1;
+        float style=kind=="roof"?2:kind=="roofridge"?11:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:kind=="limewash"?9:kind=="soot"?10:1;
         m.SetFloat("_Style",style);m.SetTexture("_DetailTex",FarmSurfacePipeline.TextureFor(kind));FarmImportedMaterials.Apply(m,kind);m.SetFloat("_Glossiness",kind.StartsWith("glass")?.65f:.12f);m.enableInstancing=true;EditorUtility.SetDirty(m);mats[kind]=m;return m;
     }
     static Material Plain(string name,Color c){
@@ -53,7 +54,12 @@ public static class DetailedFarmBuild {
     public static void PrepareScene(){
         mats.Clear();var d=LoadData();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var root=new GameObject("Twaine original-source farm").transform;var house=Group(root,"Farmhouse");var roof=Group(house,"House roof cutaway");var interior=Group(house,"Furnished interior");var barn=Group(root,"Barn");
-        var ground=Plain("grass",new Color(.30f,.39f,.22f));var earth=Plain("earth",new Color(.38f,.29f,.19f));var wood=Plain("fence",new Color(.28f,.18f,.09f));var crop=Plain("crop",new Color(.45f,.50f,.20f));
+        var ground=Plain("grass",new Color(.86f,.89f,.80f));var earth=Plain("earth",new Color(.94f,.90f,.82f));var wood=Plain("fence",new Color(.64f,.49f,.35f));var crop=Plain("crop",new Color(.45f,.50f,.20f));
+        FarmImportedMaterials.ApplyStandard(ground,"grass",new Vector2(58/1.4f,44/1.4f));
+        FarmImportedMaterials.ApplyStandard(earth,"earth",Vector2.one);
+        FarmImportedMaterials.ApplyStandard(wood,"wood",Vector2.one);
+        var entryStone=Plain("entry stone",new Color(.82f,.78f,.68f));
+        FarmImportedMaterials.ApplyStandard(entryStone,"stone",Vector2.one);
         Cube(root,"Yard terrain",new Vector3(-5,-.27f,7),new Vector3(58,.5f,44),ground);
         // Yard dressing is reconstructed, not claimed as original terrain geometry.
         FarmUnityTools.MakeTrack(root,"House approach",new[]{new Vector3(3.05f,-.001f,-9),new Vector3(3.0f,-.001f,-5.5f),new Vector3(3.05f,-.001f,-1.9f)},2.0f,earth);
@@ -79,7 +85,7 @@ public static class DetailedFarmBuild {
         }
         // Only one staircase per door. The original porch remains; no added ramp or duplicate steps.
         foreach(var door in d.doors)
-            if(door.name.StartsWith("source-door-"))FarmStairBuilder.Build(root,door,d.houseDepth,d.houseFloor,door.name.EndsWith("north")?wood:Plain("entry stone",new Color(.56f,.52f,.44f)));
+            if(door.name.StartsWith("source-door-"))FarmStairBuilder.Build(root,door,d.houseDepth,d.houseFloor,door.name.EndsWith("north")?wood:entryStone);
         Physics.SyncTransforms();
         var surface=root.gameObject.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;
         var sources=new List<NavMeshBuildSource>();NavMeshBuilder.CollectSources(root,~0,NavMeshCollectGeometry.PhysicsColliders,0,new List<NavMeshBuildMarkup>(),sources);
@@ -107,11 +113,11 @@ public static class DetailedFarmBuild {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
         public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
-        public AccessCleanup accessCleanup;public int entranceStaircases,entranceTreads;public WallShell wallShell;public RoofOrientation roofOrientation;public Facade facade;public HearthGeometry hearth;public int roofTrianglesCut;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
+        public RoofFinish roofFinish;public AccessCleanup accessCleanup;public int entranceStaircases,entranceTreads;public WallShell wallShell;public RoofOrientation roofOrientation;public Facade facade;public HearthGeometry hearth;public int roofTrianglesCut;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
     }
     static void RecordMetrics(Data d,Transform root,FarmLab lab,int occlusionVertices,int roofTrianglesCut){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
-        m.accessCleanup=d.accessCleanup;m.entranceStaircases=2;m.entranceTreads=FarmStairBuilder.Risers*2;m.wallShell=d.wallShell;m.roofOrientation=d.roofOrientation;m.hearth=d.hearth;m.roofTrianglesCut=roofTrianglesCut;m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
+        m.roofFinish=d.roofFinish;m.accessCleanup=d.accessCleanup;m.entranceStaircases=2;m.entranceTreads=FarmStairBuilder.Risers*2;m.wallShell=d.wallShell;m.roofOrientation=d.roofOrientation;m.hearth=d.hearth;m.roofTrianglesCut=roofTrianglesCut;m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
         // Static baked routes with doors inactive: diagnostics, not live traversal certification.
         foreach(var door in lab.doors)door.SetActive(false);
