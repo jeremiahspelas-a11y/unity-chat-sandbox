@@ -34,7 +34,9 @@ doc = {
     "finished_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
 }
 os.makedirs("results", exist_ok=True)
-for name in (f"results/{doc['request_id']}.json", "results/latest.json"):
+names = [f"results/{doc['request_id']}.json"]
+if e("GITHUB_REF_NAME", "main") == "main": names.append("results/latest.json")
+for name in names:
     json.dump(doc, open(name, "w"), indent=2)
 desc = {"success": "OK", "failure": "FAILED", "rejected": "REJECTED"}[status]
 if tests:

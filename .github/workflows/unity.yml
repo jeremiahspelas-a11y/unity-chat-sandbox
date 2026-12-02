@@ -9,7 +9,7 @@ name: Unity sandbox
 #    container from the UNITY_EMAIL / UNITY_PASSWORD secrets and returns it when the job ends.
 on:
   push:
-    branches: [main]
+    branches: [main, farm-native-terrain-input-lod]
     paths: ['requests/**', 'Assets/**', 'Packages/**', 'ProjectSettings/**', 'ci/**', '.github/workflows/unity.yml']
   workflow_dispatch:
 permissions:
@@ -85,7 +85,7 @@ jobs:
           if [ -d artifacts/webgl ]; then printf '{"commit":"%s","run_id":"%s","request_id":"%s","unity_version":"%s","image":"%s"}\n' \
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$REQ_ID" "$UNITY_VERSION" "$UNITY_IMAGE" > artifacts/webgl/build-info.json; fi
       - name: Verify farm startup and touch controls in browser before publishing
-        if: success() && needs.plan.outputs.publish == 'true'
+        if: success() && (needs.plan.outputs.publish == 'true' || github.ref_name == 'farm-native-terrain-input-lod')
         run: |
           npm install --prefix "$RUNNER_TEMP/farm-browser" --no-audit --no-fund playwright@1.51.1
           "$RUNNER_TEMP/farm-browser/node_modules/.bin/playwright" install --with-deps chromium

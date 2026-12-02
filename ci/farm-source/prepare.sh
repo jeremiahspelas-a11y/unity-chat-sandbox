@@ -17,3 +17,16 @@ if [ ! -f "$SRC/node_modules/three/package.json" ]; then
  tar -xzf "$CACHE/three.tgz" --strip-components=1 -C "$SRC/node_modules/three"
 fi
 node "$SRC/export.mjs" "$ROOT/Assets/FarmGenerated/source.json"
+
+# Khronos sample asset (Microsoft / Frank Galligan, CC0). Track fetched bytes and provenance.
+LANTERN="$ROOT/Assets/FarmGenerated/Lantern.glb"
+fetch https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Lantern/glTF-Binary/Lantern.glb "$LANTERN.tmp"
+python3 - "$LANTERN.tmp" <<'PY'
+import sys,struct,os
+p=sys.argv[1]
+with open(p,'rb') as f: magic,version,length=struct.unpack('<4sII',f.read(12))
+assert magic==b'glTF' and version==2 and length==os.path.getsize(p), 'Invalid GLB'
+PY
+mv "$LANTERN.tmp" "$LANTERN"
+mkdir -p "$ROOT/artifacts"
+sha256sum "$LANTERN" | awk '{print $1}' > "$ROOT/artifacts/lantern-source-sha256.txt"

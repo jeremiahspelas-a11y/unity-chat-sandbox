@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 
 public sealed class FarmLab : MonoBehaviour {
     public CinemachineCamera inspectionCamera;
+    public FarmLighting lighting;
     public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
     bool firstPerson,closed=true,dragging,wide; float yaw=35,pitch=55,distance=15,lastPinch; Vector2 start;
     string message="Tap ground to walk; doors start closed";
@@ -22,7 +23,7 @@ public sealed class FarmLab : MonoBehaviour {
     void EmitMetrics(){
         #if UNITY_WEBGL && !UNITY_EDITOR
         string scene=SceneManager.GetActiveScene().name;
-        string state="{\"scene\":\""+scene+"\",\"ready\":true,\"roofVisible\":"+ (roof.activeSelf?"true":"false")+",\"eyeView\":"+(firstPerson?"true":"false")+",\"wideView\":"+(wide?"true":"false")+",\"doors\":"+doors.Length+",\"roomCount\":"+roomPoints.Length+",\"agentOnMesh\":"+(agent.isOnNavMesh?"true":"false")+",\"fps\":"+(sampleSeconds>0?sampleFrames/sampleSeconds:0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"}";
+        string state="{\"scene\":\""+scene+"\",\"ready\":true,\"roofVisible\":"+ (roof.activeSelf?"true":"false")+",\"eyeView\":"+(firstPerson?"true":"false")+",\"wideView\":"+(wide?"true":"false")+",\"doors\":"+doors.Length+",\"roomCount\":"+roomPoints.Length+",\"agentOnMesh\":"+(agent.isOnNavMesh?"true":"false")+",\"night\":"+(lighting!=null&&lighting.IsNight?"true":"false")+",\"fps\":"+(sampleSeconds>0?sampleFrames/sampleSeconds:0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"}";
         OrlaneFarmState(state);
         #endif
     }
@@ -91,6 +92,7 @@ public sealed class FarmLab : MonoBehaviour {
         if(GUI.Button(new Rect(20+4*b,30,b,44),"Plan")){firstPerson=false;wide=false;marker.SetActive(true);roof.SetActive(false);target=new Vector3(3.05f,1.2f,4.165f);pitch=86;distance=12;Place();}
         float room=(w-24)/5;
         for(int i=0;i<names.Length;i++)if(GUI.Button(new Rect(4+i*(room+4),78,room,40),names[i]))Go(roomPoints[i]);
-        GUI.Label(new Rect(8,122,w-16,34),message+" • drag to look, pinch to zoom");
+        GUI.Label(new Rect(8,122,w-112,34),message+" • drag to look, pinch to zoom");
+        if(lighting!=null&&GUI.Button(new Rect(w-100,120,96,36),lighting.IsNight?"Daylight":"Nightfall"))lighting.SetNight(!lighting.IsNight);
     }
 }

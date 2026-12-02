@@ -1,0 +1,9 @@
+{
+  "id": "req-013-imported-lighting-terrain-test",
+  "operations": [
+    "validate",
+    "test",
+    "build"
+  ],
+  "note": "Isolated test build: native terrain, Input System, LOD crops, glTFast imported CC0 lanterns, day-night lighting. Browser check before production merge."
+}

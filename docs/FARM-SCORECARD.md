@@ -48,3 +48,10 @@ Audit: AI Navigation and Test Framework were genuinely used. Six other packages 
 - Use Unity Input System EnhancedTouch for farm orbit and pinch with existing legacy mouse/IMGUI fallback. Both input backends enabled while migration is under test. API reference: https://github.com/Unity-Technologies/InputSystem/blob/develop/Packages/com.unity.inputsystem/Documentation~/touch-polling.md .
 - Tests: exact sample count, terrain height error < 2.5 cm, terrain collider, 70 LOD groups and lower triangle count at LOD1. Metrics: source sample error, resolution, LOD group count.
 - Preserved current main and queued 010/011 builds. Candidate branch does not deploy or count as tested until explicitly built. No claim of original full terrain, Android FPS gain, official sample project import or NPC behavior/rigging integration.
+
+## Revision 013 — real external asset import and lighting (candidate)
+
+- glTFast 6.14.1 imports Khronos Lantern.glb (Microsoft and Frank Galligan, CC0) into native Unity mesh/material assets. Source https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Lantern ; docs https://docs.unity3d.com/Packages/com.unity.cloud.gltfast@6.14/manual/index.html .
+- Two scaled instances on the actual dining table and kitchen prep counter, sharing imported mesh assets. Separate working point lights, procedural sky, day/night switch and hearth glow. Native engine state test verifies mesh reuse and lighting transition.
+- Source file is retrieved by CI, header/length verified, SHA256 recorded. URL points to upstream main rather than a pinned commit; checksum is evidence, not yet an immutable lock. No external asset is claimed imported until CI passes.
+- This branch runs Unity tests + WebGL and browser acceptance without publishing to production. Its report does not overwrite main's latest result. Subsequent main merge is contingent on evidence. URP, Behavior, rigging, Addressables and full terrain recovery remain outstanding.

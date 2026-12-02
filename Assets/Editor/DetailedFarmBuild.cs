@@ -107,7 +107,7 @@ public static class DetailedFarmBuild {
         var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(1.0f,d.houseFloor+.6f,7.5f);
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,FarmTerrainTools.Ground(terrain,3.05f,-3.2f),-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
-        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
+        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.lighting=FarmAssetLibrary.Lighting(root,sun,hearth,camera,d.houseFloor);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
         RecordMetrics(d,root,lab,terrain);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
@@ -117,11 +117,12 @@ public static class DetailedFarmBuild {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
         public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
-        public int terrainSamples,terrainResolution,cropLodGroups; public float terrainSampleMaxError; public RoomMetric[] routes;
+        public int terrainSamples,terrainResolution,cropLodGroups,importedLanternInstances,importedLanternMeshInstances,importedLanternUniqueMeshes; public float terrainSampleMaxError; public RoomMetric[] routes;
     }
     static void RecordMetrics(Data d,Transform root,FarmLab lab,Terrain terrain){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
         m.terrainSamples=d.terrainSamples.Length;m.terrainResolution=terrain.terrainData.heightmapResolution;m.terrainSampleMaxError=FarmTerrainTools.MaxSampleError(terrain,d.terrainSamples);m.cropLodGroups=root.GetComponentsInChildren<LODGroup>().Length;
+        var lampMeshes=new HashSet<Mesh>();foreach(var lamp in lab.lighting.lamps){m.importedLanternInstances++;foreach(var mf in lamp.transform.parent.GetComponentsInChildren<MeshFilter>()){m.importedLanternMeshInstances++;lampMeshes.Add(mf.sharedMesh);}}m.importedLanternUniqueMeshes=lampMeshes.Count;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
         // Static baked routes with doors inactive: diagnostics, not live traversal certification.
         foreach(var door in lab.doors)door.SetActive(false);
