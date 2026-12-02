@@ -1,8 +1,5 @@
 name: Recover verified Unity farm artifact
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/recover-farm-70de7f6.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,6 +54,15 @@ jobs:
         with:
           name: recovered-farm-browser-evidence
           path: artifacts/recovery-browser
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: preview-store
+      - name: Preserve other independently published previews
+        run: |
+          test -s preview-store/published/cottage/index.html
+          test -s preview-store/published/native-workshop/index.html
+          cp -an preview-store/published/. artifacts/webgl/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: artifacts/webgl

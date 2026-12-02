@@ -1,8 +1,5 @@
 name: Publish isolated Unity-only cottage artifact
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-clean-cottage.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,6 +50,15 @@ jobs:
           python3 -m http.server 8765 --directory root-build/webgl > /tmp/cottage-server.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           NODE_PATH="$RUNNER_TEMP/cottage-browser/node_modules" node evidence/cottage-recovery.cjs
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: preview-store
+      - name: Preserve other independently published previews
+        run: |
+          test -s preview-store/published/cottage/index.html
+          test -s preview-store/published/native-workshop/index.html
+          cp -an preview-store/published/. root-build/webgl/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: root-build/webgl

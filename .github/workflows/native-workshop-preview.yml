@@ -1,15 +1,12 @@
 name: Publish verified native workshop without replacing farm
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/native-workshop-preview.yml']
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
   statuses: write
 concurrency:
-  group: unity-sandbox
+  group: unity-sandbox-main
   cancel-in-progress: false
 jobs:
   prepare:
@@ -97,6 +94,15 @@ jobs:
           name: workshop-preview-evidence
           path: site/native-workshop/
           retention-days: 7
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: preview-store
+      - name: Preserve other independently published previews
+        run: |
+          test -s preview-store/published/cottage/index.html
+          test -s preview-store/published/native-workshop/index.html
+          cp -an preview-store/published/. site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

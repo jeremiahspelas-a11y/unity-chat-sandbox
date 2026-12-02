@@ -1,0 +1,105 @@
+name: Restore and preserve all independent Unity previews
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/restore-all-previews.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: unity-sandbox-main
+  cancel-in-progress: false
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: preview-store
+      - name: Read current verified farm provenance
+        id: farm
+        run: |
+          curl -fsSL --retry 4 https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/build-info.json -o farm-live.json
+          python3 - <<'PY'
+          import json,os
+          j=json.load(open('farm-live.json'));r=str(j['run_id']);assert r.isdecimal()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('run='+r+'\n')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl-and-logs
+          run-id: ${{ steps.farm.outputs.run }}
+          github-token: ${{ github.token }}
+          path: farm
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-only-cottage
+          run-id: 46808152734
+          github-token: ${{ github.token }}
+          path: cottage
+      - uses: actions/download-artifact@v4
+        with:
+          name: cottage-recovery-evidence
+          run-id: 46811306611
+          github-token: ${{ github.token }}
+          path: cottage-evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: workshop-preview-evidence
+          run-id: 46811640495
+          github-token: ${{ github.token }}
+          path: workshop
+      - name: Verify source identity, persist independent builds, and compose site
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,shutil
+          root=pathlib.Path('farm/webgl'); store=pathlib.Path('preview-store/published')
+          assert json.loads((root/'build-info.json').read_text())==json.load(open('farm-live.json'))
+          cottage=pathlib.Path('cottage/artifacts/webgl')
+          workshop=pathlib.Path('workshop')
+          e=json.load(open('cottage-evidence/verification.json'))
+          assert e['sourceRun']==46808152734 and e['boot'] and all(x['touch'] for x in e['controls'].values())
+          w=json.loads((workshop/'verification.json').read_text());assert w['http']==200 and w['touchPixelMeanDifference']>=2
+          for name,src in [('cottage',cottage),('native-workshop',workshop)]:
+            assert (src/'index.html').is_file()
+            dst=store/name
+            shutil.copytree(src,dst,dirs_exist_ok=True)
+          shutil.copytree('cottage-evidence',store/'cottage/evidence',dirs_exist_ok=True)
+          (store/'cottage/build-info.json').write_text(json.dumps({'source_commit':'943adc717fdd89032240983d8060818d8eba0bc1','source_run':46808152734,'engine':'6000.3.29f1'}))
+          shutil.copytree(store,root,dirs_exist_ok=True)
+          assert (root/'cottage/index.html').is_file() and (root/'native-workshop/index.html').is_file()
+          print('Both independently verified builds staged; farm identity unchanged.')
+          PY
+          git -C preview-store config user.name 'github-actions[bot]'
+          git -C preview-store config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C preview-store add -f published/
+          git -C preview-store diff --cached --quiet || git -C preview-store commit -m 'Persist verified cottage and workshop browser assets [skip ci]'
+          git -C preview-store push origin HEAD:published-previews
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: farm/webgl
+  deploy:
+    needs: compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+      - name: Verify all three public routes after deployment
+        run: |
+          base=https://jeremiahspelas-a11y.github.io/unity-chat-sandbox
+          for n in $(seq 1 12); do
+            if curl -fsSL "$base/build-info.json?check=$n" -o /tmp/farm.json && curl -fsSL "$base/cottage/build-info.json?check=$n" -o /tmp/cottage.json && curl -fsSL "$base/cottage/index.html?check=$n" -o /tmp/cottage.html && curl -fsSL "$base/native-workshop/index.html?check=$n" -o /tmp/workshop.html && python3 -c 'import json; assert json.load(open("/tmp/cottage.json"))["source_run"]==46808152734' && grep -q unity-canvas /tmp/cottage.html && grep -q unity-canvas /tmp/workshop.html; then
+              echo "Verified: $base/cottage/"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

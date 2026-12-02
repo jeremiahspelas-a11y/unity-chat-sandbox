@@ -10,7 +10,7 @@ name: Unity sandbox
 on:
   push:
     branches: [main]
-    paths: ['requests/**', 'Assets/**', 'Packages/**', 'ProjectSettings/**', 'ci/**', '.github/workflows/unity.yml']
+    paths: ['requests/**', 'Assets/**', 'Packages/**', 'ProjectSettings/**', 'ci/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -118,6 +118,18 @@ jobs:
           path: artifacts/
           retention-days: 7
           if-no-files-found: warn
+      - name: Check out durable independently published previews
+        if: success() && needs.plan.outputs.publish == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: preview-store
+      - name: Preserve independent previews in every farm deployment
+        if: success() && needs.plan.outputs.publish == 'true'
+        run: |
+          test -s preview-store/published/cottage/index.html
+          test -s preview-store/published/native-workshop/index.html
+          cp -a preview-store/published/. artifacts/webgl/
       - uses: actions/upload-pages-artifact@v3
         if: success() && needs.plan.outputs.publish == 'true'
         with:
