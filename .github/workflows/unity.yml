@@ -64,7 +64,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run_unity == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Validate project inputs
@@ -76,6 +76,8 @@ jobs:
           path: Library
           key: unity-library-${{ env.UNITY_VERSION }}-webgl-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json') }}
           restore-keys: unity-library-${{ env.UNITY_VERSION }}-webgl-
+      - name: Fetch CC0 terrain maps (Poly Haven, verified hosts/signatures)
+        run: python3 ci/fetch-cc0.py Assets/ThirdPartyCC0
       - name: Run Unity (licence, tests, WebGL build) in GameCI editor image
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}

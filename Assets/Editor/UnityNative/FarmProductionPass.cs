@@ -41,6 +41,12 @@ public static class FarmProductionPass {
     /// <summary>Used by PlayMode tests via reflection (IPrebuildSetup): same as the build without the bake.</summary>
     public static void PrepareForTests() => PrepareUpgradedFarm(false);
 
+    /// <summary>Pipeline step before PlayMode tests (ci/unity-run.sh).</summary>
+    public static void PrepareForTestsCli() {
+        try { PrepareForTests(); EditorApplication.Exit(0); }
+        catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
+    }
+
     public static Report Apply(bool bake) {
         var notes = new List<string>();
         Directory.CreateDirectory(Gen);

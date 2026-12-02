@@ -5,13 +5,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
-/// <summary>Runs the upgraded farm: characters really walk and animate; particles and audio really play.</summary>
-public class NativeFarmPlayTests : IPrebuildSetup {
-    public void Setup() {
-#if UNITY_EDITOR
-        System.Type.GetType("FarmProductionPass, Sandbox.Editor").GetMethod("PrepareForTests").Invoke(null, null);
-#endif
-    }
+/// <summary>
+/// Runs the upgraded farm: characters really walk and animate; particles and audio really play.
+/// The scene is prepared by the pipeline step FarmProductionPass.PrepareForTestsCli before PlayMode tests
+/// (an IPrebuildSetup that rewrote assets while entering Play Mode stalled the run).
+/// </summary>
+public class NativeFarmPlayTests {
 
     IEnumerator Load() {
 #if UNITY_EDITOR

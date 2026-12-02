@@ -26,6 +26,9 @@ public static class UnityNativeSetup {
         int current = QualitySettings.GetQualityLevel();
         for (int i = 0; i < QualitySettings.names.Length; i++) { QualitySettings.SetQualityLevel(i, false); QualitySettings.renderPipeline = rp; }
         QualitySettings.SetQualityLevel(current, false);
+        // Unity 6 bakes automatically when a scene without lighting data is loaded (default IfMissingLightingData):
+        // in Play Mode tests that starts a CPU GI bake and stalls the run. The build performs one explicit bake.
+        Lightmapping.bakeOnSceneLoad = Lightmapping.BakeOnSceneLoadMode.Never;
         AssetDatabase.SaveAssets();
         Debug.Log("UNITY_NATIVE urp=" + rp.GetType().Name + " asset=" + RpPath);
         return rp;

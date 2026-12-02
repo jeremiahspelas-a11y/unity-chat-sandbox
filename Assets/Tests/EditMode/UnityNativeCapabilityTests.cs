@@ -51,6 +51,7 @@ public class UnityNativeCapabilityTests {
 
     [Test] public void GlobalIlluminationIsConfiguredForBaking() {
         Assert.IsTrue(Lightmapping.lightingSettings.bakedGI);
+        Assert.AreEqual(Lightmapping.BakeOnSceneLoadMode.Never, Lightmapping.bakeOnSceneLoad, "explicit bake only (bake-on-load stalls Play Mode)");
         Assert.AreEqual(LightingSettings.Lightmapper.ProgressiveCPU, Lightmapping.lightingSettings.lightmapper);
         Assert.Greater(report.staticLightmappedRenderers, 20, "static geometry with lightmap UVs");
         Assert.Greater(report.lightProbes, 100);

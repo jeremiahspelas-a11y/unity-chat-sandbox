@@ -58,6 +58,7 @@ if [ "$STATUS" = success ]; then
 fi
 if [ "$STATUS" = success ] && [[ ",$OPERATIONS," == *,test,* ]]; then
   run_unity editmode-tests -runTests -testPlatform EditMode -testResults "$OUT/editmode-results.xml"
+  run_unity native-farm-prep -executeMethod FarmProductionPass.PrepareForTestsCli
   run_unity playmode-tests -runTests -testPlatform PlayMode -testResults "$OUT/playmode-results.xml"
   [ "${RC[editmode-tests]}" = 0 ] && [ "${RC[playmode-tests]}" = 0 ] || { STATUS=failure; note "tests failed"; }
 fi
