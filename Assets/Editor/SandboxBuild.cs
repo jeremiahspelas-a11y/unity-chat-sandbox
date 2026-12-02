@@ -137,15 +137,21 @@ public static class SandboxBuild {
         Debug.Log($"UNITY_SANDBOX_SCENE_READY blocks={blocks.Count}");
     }
 
+    public static string[] WebScenes => new[] { FarmBuild.ScenePath, ScenePath };
+
     public static void Build() {
         PrepareScene();
         FarmBuild.PrepareScene();
+        PlayerSettings.productName = "Orlane - Twaine Farm";
+        PlayerSettings.WebGL.nameFilesAsHashes = true;
+        PlayerSettings.WebGL.dataCaching = false;
+        EditorBuildSettings.scenes = Array.ConvertAll(WebScenes, p => new EditorBuildSettingsScene(p, true));
         string path = "build/WebGL/UnitySandbox";
         var args = Environment.GetCommandLineArgs();
         for (int i = 0; i + 1 < args.Length; i++) if (args[i] == "-customBuildPath") path = args[i + 1];
         Directory.CreateDirectory(path);
-        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath, FarmBuild.ScenePath }, locationPathName = path, target = BuildTarget.WebGL, options = BuildOptions.None });
+        var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = WebScenes, locationPathName = path, target = BuildTarget.WebGL, options = BuildOptions.None });
         if (report.summary.result != BuildResult.Succeeded) throw new Exception("Unity build failed: " + report.summary.result);
-        Debug.Log("UNITY_SANDBOX_BUILD_SUCCESS " + report.summary.totalSize + " bytes; playground with " + 59 + " blocks");
+        Debug.Log("UNITY_SANDBOX_BUILD_SUCCESS " + report.summary.totalSize + " bytes; FarmLab startup, Sandbox optional");
     }
 }

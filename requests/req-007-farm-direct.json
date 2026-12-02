@@ -1,0 +1,10 @@
+{
+  "id": "req-007-farm-direct",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Farm is scene zero, not the physics demo. Hash asset filenames, disable Unity data caching, assert startup ordering."
+}

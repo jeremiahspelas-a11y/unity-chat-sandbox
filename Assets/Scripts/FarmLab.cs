@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 
 public sealed class FarmLab : MonoBehaviour {
     public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
-    bool firstPerson,closed=true,dragging; float yaw=35,pitch=55,distance=19,lastPinch; Vector2 start;
+    bool firstPerson,closed=true,dragging; float yaw=35,pitch=55,distance=25,lastPinch; Vector2 start;
     string message="Tap ground to walk; doors start closed";
     readonly string[] names={"Common","Parents","Children","Hall","Kitchen"};
     float Scale=>Mathf.Max(1f,Screen.width/850f);
@@ -13,6 +13,7 @@ public sealed class FarmLab : MonoBehaviour {
         Time.timeScale=1;Time.fixedDeltaTime=.02f;
         if(!agent.isOnNavMesh && NavMesh.SamplePosition(agent.transform.position,out var h,2,NavMesh.AllAreas))agent.Warp(h.position);
         Place();
+        Debug.Log("ORLANE_FARM_LAB_READY");
     }
     public bool Go(Vector3 p){
         if(!agent.isOnNavMesh || !NavMesh.SamplePosition(p,out var h,.7f,NavMesh.AllAreas)){message="No walkable surface";return false;}
