@@ -1,0 +1,57 @@
+name: Unity reusable pipeline
+# Reusable workflow (workflow_call) for any repository of this owner. Public, so public callers run it on free
+# GitHub-hosted runners; private callers use their own Actions allowance. See template/README.md.
+on:
+  workflow_call:
+    inputs:
+      unity-version: { type: string, default: '6000.3.29f1' }
+      image-tag:     { type: string, default: 'ubuntu-6000.3.29f1-webgl-4.0.0', description: 'unityci/editor tag (platform module baked in)' }
+      project-path:  { type: string, default: '.' }
+      operations:    { type: string, default: 'test,build' }
+      pre-method:    { type: string, default: '' }
+      build-method:  { type: string, default: '' }
+      artifact-name: { type: string, default: 'unity-output' }
+      template-ref:  { type: string, default: 'main', description: 'ref of unity-chat-sandbox providing template/unity-batch.sh' }
+    secrets:
+      UNITY_EMAIL: { required: true }
+      UNITY_PASSWORD: { required: true }
+    outputs:
+      status: { value: '${{ jobs.unity.outputs.status }}' }
+permissions:
+  contents: read
+jobs:
+  unity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      status: ${{ steps.sum.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: jeremiahspelas-a11y/unity-chat-sandbox, ref: '${{ inputs.template-ref }}', path: .unity-template, sparse-checkout: template }
+      - uses: actions/cache@v4
+        with:
+          path: ${{ inputs.project-path }}/Library
+          key: unity-library-${{ inputs.unity-version }}-${{ inputs.image-tag }}-${{ hashFiles(format('{0}/Packages/packages-lock.json', inputs.project-path)) }}
+          restore-keys: unity-library-${{ inputs.unity-version }}-${{ inputs.image-tag }}-
+      - name: Run Unity in GameCI image
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          OPERATIONS: ${{ inputs.operations }}
+          PRE_METHOD: ${{ inputs.pre-method }}
+          BUILD_METHOD: ${{ inputs.build-method }}
+          IMAGE: unityci/editor:${{ inputs.image-tag }}
+          PROJECT_PATH: ${{ inputs.project-path }}
+        run: |
+          docker pull -q "$IMAGE"
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e OPERATIONS -e PRE_METHOD -e BUILD_METHOD -e HOME=/root \
+            -e PROJECT="/work/$PROJECT_PATH" -e OUT=/work/artifacts -v "$PWD":/work -w /work "$IMAGE" bash .unity-template/template/unity-batch.sh
+      - id: sum
+        if: always()
+        run: |
+          sudo chown -R "$(id -u)":"$(id -g)" artifacts 2>/dev/null || true
+          echo "status=$(cat artifacts/status.txt 2>/dev/null || echo failure)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: '${{ inputs.artifact-name }}', path: artifacts/, retention-days: 7, if-no-files-found: warn }

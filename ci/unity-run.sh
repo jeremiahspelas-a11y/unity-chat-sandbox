@@ -46,10 +46,13 @@ run_unity() { # name, args...
 }
 
 if [ "$STATUS" = success ]; then
+  { command -v python3 >/dev/null && python3 "$PROJECT/ci/fetch-cc0.py" "$PROJECT/Assets/ThirdPartyCC0"; } || [ -s "$PROJECT/Assets/ThirdPartyCC0/LICENSES.json" ] || note "CC0 maps not fetched (terrain uses flat layers)"
   bash "$PROJECT/ci/farm-source/prepare.sh" || { STATUS=failure; note "original farm mesh export failed"; }
 fi
 
 if [ "$STATUS" = success ]; then
+  run_unity native-setup -executeMethod UnityNativeSetup.PrepareProject
+  [ "${RC[native-setup]}" = 0 ] || { STATUS=failure; note "URP/sample setup failed"; }
   run_unity prepare-scene -quit -executeMethod SandboxBuild.PrepareScene
   [ "${RC[prepare-scene]}" = 0 ] || { STATUS=failure; note "scene preparation failed"; }
 fi

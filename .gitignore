@@ -19,3 +19,10 @@
 /.unity-skills-upstream/
 /.agents/skills/
 /.claude/skills/
+# Official Unity samples and CC0 textures are imported at build time (not committed)
+/Assets/Samples/
+/Assets/Samples.meta
+/Assets/ThirdPartyCC0/
+/Assets/ThirdPartyCC0.meta
+/Assets/FarmGenerated/
+/Assets/FarmGenerated.meta

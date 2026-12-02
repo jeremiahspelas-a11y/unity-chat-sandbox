@@ -141,8 +141,10 @@ public static class SandboxBuild {
 
     public static void Build() {
         PrepareScene();
-        DetailedFarmBuild.PrepareScene();
+        // Native Unity production pass: URP, terrain, Shader Graph assets, baked GI, VFX, audio, animated agents.
+        FarmProductionPass.PrepareUpgradedFarm(true);
         NativeAssetPreviewBuild.PrepareScene();
+        UnityNativeSetup.ConvertBuiltinMaterials(); // materials created by the preview/playground builders after the pass
         PlayerSettings.productName = "Orlane - Twaine Farm";
         PlayerSettings.WebGL.nameFilesAsHashes = true;
         PlayerSettings.WebGL.dataCaching = false;
@@ -153,6 +155,7 @@ public static class SandboxBuild {
         Directory.CreateDirectory(path);
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = WebScenes, locationPathName = path, target = BuildTarget.WebGL, options = BuildOptions.None });
         if (report.summary.result != BuildResult.Succeeded) throw new Exception("Unity build failed: " + report.summary.result);
+        if (File.Exists(FarmProductionPass.ReportPath)) File.Copy(FarmProductionPass.ReportPath, Path.Combine(path, "unity-capabilities.json"), true);
         Debug.Log("UNITY_SANDBOX_BUILD_SUCCESS " + report.summary.totalSize + " bytes; FarmLab startup, Sandbox optional");
     }
 }
