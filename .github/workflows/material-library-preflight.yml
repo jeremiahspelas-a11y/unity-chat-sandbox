@@ -16,3 +16,23 @@ jobs:
         with:
           name: licensed-pbr-maps
           path: artifacts/materials
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix ci/farm-source --no-save --no-audit --no-fund three@0.170.0
+      - run: |
+          mkdir -p artifacts/geometry
+          set -o pipefail
+          node ci/farm-source/roof-orientation.test.mjs | tee artifacts/geometry/roof-orientation.txt
+          node ci/farm-source/export.mjs artifacts/geometry/source.json
+          node -e 'const d=require("./artifacts/geometry/source.json");if(!d.roofOrientation.topCorrections)throw Error("roof correction absent");if(d.parts.some(p=>p.positions.some(v=>!Number.isFinite(v))))throw Error("nonfinite vertex");console.log(JSON.stringify({roof:d.roofOrientation,hearth:d.hearth,facade:d.facade},null,2));'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-geometry-proof
+          path: artifacts/geometry
