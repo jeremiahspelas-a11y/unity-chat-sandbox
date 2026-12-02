@@ -2,6 +2,16 @@
 
 Last verified: 2026-12-02 (UTC). Read this file first; it is the single source of truth for resuming.
 
+## Update 2026-12-02 — Unity-native production layer (Claude Code)
+The farm build no longer just imports three.js geometry into a Built-in shader. On top of DetailedFarmBuild geometry,
+`Assets/Editor/UnityNative/FarmProductionPass.cs` (called from `SandboxBuild.Build`) applies URP + post-processing,
+Progressive Lightmapper probe GI (baked under xvfb/glcore, validated), Unity Terrain with CC0 layers, Shader Graph details
+and pond from Unity's official Production Ready sample, particle fire/smoke, spatial audio, and Mecanim/NavMesh characters.
+Full details, verification and the 10 problems found by executing: **docs/UNITY-NATIVE.md**. Evidence: run 46919165722 (Unity
+27/27 + 10/10 + build passed; farm gate rejected audio decode errors → fixed in req-024). Reusable CI for other repositories:
+`.github/workflows/unity-reusable.yml` + `template/README.md`. Known gaps: build 28.5 MB (> 22 MB budget), path material still
+pale, no lightmap textures (probe GI only), not measured on a phone.
+
 ## Status: acceptance gates MET (with evidence)
 
 | Gate | Result | Evidence |
