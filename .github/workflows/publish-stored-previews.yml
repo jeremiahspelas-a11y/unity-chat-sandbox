@@ -1,0 +1,74 @@
+name: Publish stored previews immediately
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-stored-previews.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: independent-preview-publication
+  cancel-in-progress: false
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: store
+      - name: Read currently deployed farm
+        id: farm
+        run: |
+          curl -fsSL --retry 4 https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/build-info.json -o farm-live.json
+          python3 - <<'PY'
+          import json,os
+          r=str(json.load(open('farm-live.json'))['run_id']);assert r.isdecimal()
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('run='+r+'\n')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl-and-logs
+          run-id: ${{ steps.farm.outputs.run }}
+          github-token: ${{ github.token }}
+          path: farm
+      - name: Compose exact tested cottage V2, workshop and current farm
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,shutil
+          root=pathlib.Path('farm/webgl');store=pathlib.Path('store/published')
+          assert json.loads((root/'build-info.json').read_text())==json.load(open('farm-live.json'))
+          assert json.loads((store/'cottage/build-info.json').read_text())['source_run']==46812420941
+          for name in ['cottage','native-workshop']:
+              assert (store/name/'index.html').is_file()
+              if (root/name).exists(): shutil.rmtree(root/name)
+              shutil.copytree(store/name,root/name)
+          assert (root/'index.html').is_file()
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: farm/webgl
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+      - name: Verify actual public V2 route and required engine files
+        run: |
+          base=https://jeremiahspelas-a11y.github.io/unity-chat-sandbox
+          for n in $(seq 1 12); do
+            if curl -fsSL "$base/cottage/build-info.json?check=$n" -o /tmp/cottage.json && curl -fsSL "$base/cottage/index.html?check=$n" -o /tmp/cottage.html && python3 -c 'import json; assert json.load(open("/tmp/cottage.json"))["source_run"]==46812420941' && grep -q unity-canvas /tmp/cottage.html; then
+              echo "Verified V2 public route: $base/cottage/"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
