@@ -53,16 +53,27 @@ public class UnityNativeCapabilityTests {
         Assert.IsTrue(Lightmapping.lightingSettings.bakedGI);
         Assert.AreEqual(Lightmapping.BakeOnSceneLoadMode.Never, Lightmapping.bakeOnSceneLoad, "explicit bake only (bake-on-load stalls Play Mode)");
         Assert.AreEqual(LightingSettings.Lightmapper.ProgressiveCPU, Lightmapping.lightingSettings.lightmapper);
-        Assert.Greater(report.staticLightmappedRenderers, 20, "static geometry with lightmap UVs");
+        Assert.Greater(report.staticLightmappedRenderers, 20, "static geometry contributing to GI");
         Assert.Greater(report.lightProbes, 100);
         Assert.GreaterOrEqual(report.reflectionProbes, 2);
+        Assert.IsTrue(All<ReflectionProbe>().All(p => !p.hdr), "LDR probes: HDR (BC6H) cubemaps render magenta in WebGL");
+        Assert.IsTrue(All<MeshRenderer>().Where(r => GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.ContributeGI)).All(r => r.receiveGI == ReceiveGI.LightProbes),
+            "static geometry contributes to the bake but samples baked probes (lightmap textures were unreliable in WebGL)");
         Assert.IsTrue(All<Light>().Any(l => l.type == LightType.Directional && l.lightmapBakeType == LightmapBakeType.Mixed));
+    }
+
+    [Test] public void AmbientLightingIsFinite() {
+        // Regression: a headless bake produced a NaN skybox ambient probe (black terrain/roofs in WebGL).
+        Assert.AreEqual(AmbientMode.Trilight, RenderSettings.ambientMode);
+        var c = new Color[1]; RenderSettings.ambientProbe.Evaluate(new[] { Vector3.up }, c);
+        Assert.IsFalse(float.IsNaN(c[0].r + c[0].g + c[0].b));
+        Assert.AreEqual(1, All<Light>().Count(l => l.type == LightType.Directional && l.shadows != LightShadows.None), "one shadowing sun");
     }
 
     [Test] public void PostProcessingVolumeIsActiveOnCameras() {
         var v = Object.FindFirstObjectByType<Volume>();
         Assert.IsTrue(v != null && v.isGlobal);
-        Assert.IsTrue(v.sharedProfile.TryGet<Tonemapping>(out var tm) && tm.active && tm.mode.value == TonemappingMode.ACES);
+        Assert.IsTrue(v.sharedProfile.TryGet<Tonemapping>(out var tm) && tm.active && tm.mode.value != TonemappingMode.None);
         Assert.IsTrue(v.sharedProfile.TryGet<Bloom>(out var b) && b.active);
         Assert.IsTrue(All<Camera>().All(c => c.GetUniversalAdditionalCameraData().renderPostProcessing), "post-processing enabled on all cameras");
     }

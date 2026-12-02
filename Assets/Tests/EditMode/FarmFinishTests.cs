@@ -24,7 +24,7 @@ public class FarmFinishTests {
    foreach(var name in new[]{"Yard terrain","House approach","Barnyard track","Garden bed","Tread 4"}){
     var g=GameObject.Find(name);Assert.IsNotNull(g,name);
     var mat=g.GetComponent<MeshRenderer>().sharedMaterial;
-    Assert.IsNotNull(mat.GetTexture("_MainTex"));Assert.IsNotNull(mat.GetTexture("_BumpMap"));Assert.IsTrue(mat.IsKeywordEnabled("_NORMALMAP"));
+    Assert.IsNotNull(mat.GetTexture(mat.HasProperty("_BaseMap")?"_BaseMap":"_MainTex"),name+" color map (URP _BaseMap / Built-in _MainTex)");Assert.IsNotNull(mat.GetTexture("_BumpMap"));Assert.IsTrue(mat.IsKeywordEnabled("_NORMALMAP"));
    }
   }finally{EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);}
  }

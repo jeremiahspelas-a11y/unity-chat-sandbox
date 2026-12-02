@@ -42,6 +42,12 @@ public static class UnityNativeSetup {
             var path = AssetDatabase.GUIDToAssetPath(guid);
             if (path.StartsWith("Assets/Samples/")) continue;
             var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (m != null && m.shader == lit && m.HasProperty("_Color")) {
+                // Builders that set material.color on URP/Lit write its hidden legacy _Color, leaving _BaseColor white.
+                var legacy = m.GetColor("_Color");
+                if (legacy != Color.white && m.GetColor("_BaseColor") != legacy) { m.SetColor("_BaseColor", legacy); EditorUtility.SetDirty(m); }
+                continue;
+            }
             if (m == null || m.shader == null || m.shader.name != "Standard") continue;
             Color c = m.HasProperty("_Color") ? m.GetColor("_Color") : Color.white;
             Texture main = m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;

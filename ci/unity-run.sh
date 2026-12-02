@@ -63,7 +63,13 @@ if [ "$STATUS" = success ] && [[ ",$OPERATIONS," == *,test,* ]]; then
   [ "${RC[editmode-tests]}" = 0 ] && [ "${RC[playmode-tests]}" = 0 ] || { STATUS=failure; note "tests failed"; }
 fi
 if [ "$STATUS" = success ] && [[ ",$OPERATIONS," == *,build,* ]]; then
-  run_unity webgl-build -quit -executeMethod SandboxBuild.Build -customBuildPath "$OUT/webgl"
+  # The Progressive Lightmapper renders Meta passes: bake with a (virtual) graphics device, not -nographics.
+  if command -v xvfb-run >/dev/null; then
+    t0=$(date +%s); xvfb-run -a -s "-screen 0 1280x720x24" "$UNITY_BIN" -batchmode -force-glcore -projectPath "$PROJECT" -logFile "$OUT/logs/webgl-build.log" -quit -executeMethod SandboxBuild.Build -customBuildPath "$OUT/webgl"
+    RC[webgl-build]=$?; echo "[unity-run] webgl-build (xvfb/glcore) exit=${RC[webgl-build]} seconds=$(( $(date +%s)-t0 ))"
+  else
+    run_unity webgl-build -quit -executeMethod SandboxBuild.Build -customBuildPath "$OUT/webgl"
+  fi
   if [ "${RC[webgl-build]}" = 0 ] && ls "$OUT"/webgl/Build/*.wasm* >/dev/null 2>&1 && [ -s "$OUT/webgl/index.html" ]
   then note "webgl build ok ($(du -sb "$OUT/webgl" | cut -f1) bytes)"; else STATUS=failure; note "webgl build failed"; fi
 fi

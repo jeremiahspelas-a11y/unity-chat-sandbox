@@ -25,7 +25,7 @@ public static class FarmProductionPass {
     public const string ReportPath = Gen + "/unity-capabilities.json";
 
     [Serializable] public class Report {
-        public string pipeline, sourceHash; public bool lightmapsBaked; public int lightmaps, lightProbes, reflectionProbes;
+        public string pipeline, sourceHash; public bool lightmapsBaked; public int lightmaps, lightProbes, bakedLightProbes, reflectionProbes;
         public int terrainLayers, detailPrototypes, detailInstances, shaderGraphMaterials, particleSystems, audioSources;
         public int animatedCharacters, mecanimControllers, staticLightmappedRenderers, probeLitRenderers;
         public int convertedStandardMaterials; public string[] volumeOverrides; public float bakeSeconds; public string[] notes;
@@ -76,7 +76,10 @@ public static class FarmProductionPass {
             var t0 = DateTime.UtcNow;
             baked = Lightmapping.Bake();
             bakeSeconds = (float)(DateTime.UtcNow - t0).TotalSeconds;
-            if (!baked || LightmapSettings.lightmaps.Length == 0) throw new Exception("Progressive Lightmapper bake produced no lightmaps");
+            if (!baked) throw new Exception("Progressive Lightmapper bake failed");
+            // Never ship invalid GI: without a graphics device the lightmapper's Meta pass yields garbage (NaN/magenta).
+            string invalid = ValidateBakedGI();
+            if (invalid != null) { Lightmapping.Clear(); notes.Add("baked GI discarded: " + invalid + " (graphics device: " + SystemInfo.graphicsDeviceType + ")"); baked = false; }
             EditorSceneManager.SaveScene(scene);
         }
 
@@ -113,7 +116,7 @@ public static class FarmProductionPass {
 
         var layers = new List<TerrainLayer>();
         foreach (var (slug, tile) in new[] { ("leafy_grass", 3.5f), ("brown_mud_leaves_01", 3f), ("rocky_trail", 4f) }) {
-            var l = new TerrainLayer { tileSize = new Vector2(tile, tile), smoothness = .05f };
+            var l = new TerrainLayer { tileSize = new Vector2(tile, tile), smoothness = 0f, metallic = 0f };
             if (UnityNativeSetup.Cc0Maps(slug, out var alb, out var nrm)) { l.diffuseTexture = alb; l.normalMapTexture = nrm; l.normalScale = 1f; }
             else { notes.Add("CC0 maps missing for " + slug + " (offline); flat colour layer used"); l.diffuseTexture = Texture2D.grayTexture; }
             AssetDatabase.CreateAsset(l, $"{Gen}/{slug}.terrainlayer"); layers.Add(l);
@@ -143,7 +146,8 @@ public static class FarmProductionPass {
         var terrain = go.GetComponent<Terrain>();
         terrain.drawInstanced = true; terrain.heightmapPixelError = 6; terrain.basemapDistance = 70;
         terrain.detailObjectDistance = 32; terrain.detailObjectDensity = 1f;
-        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.BatchingStatic);
+        // Terrain: realtime sun + baked ambient/reflection (not lightmapped; see PrepareStaticGeometry note).
+        GameObjectUtility.SetStaticEditorFlags(go, StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.BatchingStatic);
         return terrain;
     }
 
@@ -229,7 +233,10 @@ public static class FarmProductionPass {
                 hasUv2 = Unwrapping.GenerateSecondaryUVSet(mesh) && mesh.uv2.Length == mesh.vertexCount;
                 EditorUtility.SetDirty(mesh);
             }
-            if (hasUv2) r.receiveGI = ReceiveGI.Lightmaps; else { r.receiveGI = ReceiveGI.LightProbes; probeLit++; }
+            // Receive GI from baked light probes, not lightmap textures: headless-baked lightmaps rendered as
+            // magenta (compressed BC6H) or blown-out with UV artefacts (uncompressed) in WebGL and the Editor.
+            // Static geometry still contributes bounce light to the bake. (hasUv2 kept for a future lightmap pass.)
+            r.receiveGI = ReceiveGI.LightProbes; probeLit++;
         }
         AssetDatabase.SaveAssets();
         return probeLit;
@@ -247,15 +254,23 @@ public static class FarmProductionPass {
         sky.SetColor("_GroundColor", new Color(.42f, .45f, .40f));
         AssetDatabase.CreateAsset(sky, Gen + "/FarmSky.mat");
         RenderSettings.skybox = sky;
-        RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = 1f;
-        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox;
+        // Trilight ambient: deterministic and WebGL-safe. A headless bake produced a NaN skybox ambient probe, which
+        // rendered terrain and roofs black (NativeFarmDiagnostics, 2026-12-02). Reflections come from baked probes.
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(.52f, .60f, .70f);
+        RenderSettings.ambientEquatorColor = new Color(.46f, .47f, .42f);
+        RenderSettings.ambientGroundColor = new Color(.24f, .22f, .18f);
+        RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = null;
         RenderSettings.fog = true; RenderSettings.fogMode = FogMode.Linear; RenderSettings.fogStartDistance = 45; RenderSettings.fogEndDistance = 150;
         RenderSettings.fogColor = new Color(.72f, .78f, .84f);
         foreach (var cam in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsSortMode.None)) { cam.clearFlags = CameraClearFlags.Skybox; cam.farClipPlane = Mathf.Max(cam.farClipPlane, 160f); }
 
-        foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None)) {
-            if (l.type == LightType.Directional) { l.lightmapBakeType = LightmapBakeType.Mixed; RenderSettings.sun = l; l.shadows = LightShadows.Soft; }
-            else { l.lightmapBakeType = LightmapBakeType.Baked; l.range = Mathf.Max(l.range, 4.5f); l.intensity = Mathf.Max(l.intensity, 1.6f); l.shadows = LightShadows.Soft; }
+        var lights = UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+        var sun = lights.Where(l => l.type == LightType.Directional).OrderByDescending(l => l.name.ToLowerInvariant().Contains("sun")).ThenByDescending(l => l.intensity).FirstOrDefault();
+        foreach (var l in lights) {
+            if (l == sun) { l.lightmapBakeType = LightmapBakeType.Mixed; RenderSettings.sun = l; l.shadows = LightShadows.Soft; l.intensity = Mathf.Max(l.intensity, 1.5f); l.shadowStrength = .8f; }
+            else if (l.type == LightType.Directional) { l.lightmapBakeType = LightmapBakeType.Realtime; l.shadows = LightShadows.None; } // existing fill light: keep, no second shadow
+            else { l.lightmapBakeType = LightmapBakeType.Mixed; l.range = Mathf.Max(l.range, 4.5f); l.intensity = Mathf.Max(l.intensity, 1.2f); }
         }
 
         var house = root.Find("Farmhouse"); var barn = root.Find("Barn");
@@ -274,10 +289,10 @@ public static class FarmProductionPass {
             if (t == null) continue;
             var b = BoundsOf(t);
             var rp = new GameObject(name).AddComponent<ReflectionProbe>(); rp.transform.SetParent(parent, false);
-            rp.transform.position = b.center; rp.size = b.size; rp.boxProjection = true; rp.mode = ReflectionProbeMode.Baked; rp.resolution = 128;
+            rp.transform.position = b.center; rp.size = b.size; rp.boxProjection = true; rp.mode = ReflectionProbeMode.Baked; rp.resolution = 128; rp.hdr = false; // BC6H HDR cubemaps decode as magenta on WebGL/phone GPUs
         }
         var yardProbe = new GameObject("Yard reflection probe").AddComponent<ReflectionProbe>(); yardProbe.transform.SetParent(parent, false);
-        yardProbe.transform.position = new Vector3(-5, 2.5f, 7); yardProbe.size = new Vector3(70, 20, 55); yardProbe.mode = ReflectionProbeMode.Baked; yardProbe.resolution = 128;
+        yardProbe.transform.position = new Vector3(-5, 2.5f, 7); yardProbe.size = new Vector3(70, 20, 55); yardProbe.mode = ReflectionProbeMode.Baked; yardProbe.resolution = 128; yardProbe.hdr = false;
 
         var ls = new LightingSettings {
             name = "Farm Lighting", bakedGI = true, realtimeGI = false, lightmapper = LightingSettings.Lightmapper.ProgressiveCPU,
@@ -294,10 +309,10 @@ public static class FarmProductionPass {
     // ------------------------------------------------------------------ post-processing (URP Volume)
     static void SetupPostProcessing(Transform parent) {
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
-        var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
+        var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.Neutral); // ACES crushed the midday scene
         var bloom = profile.Add<Bloom>(true); bloom.threshold.Override(1.05f); bloom.intensity.Override(.35f); bloom.scatter.Override(.6f);
-        var color = profile.Add<ColorAdjustments>(true); color.postExposure.Override(.25f); color.contrast.Override(10f); color.saturation.Override(6f);
-        var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(6f);
+        var color = profile.Add<ColorAdjustments>(true); color.postExposure.Override(.2f); color.contrast.Override(8f); color.saturation.Override(2f);
+        var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(1.5f);
         var vig = profile.Add<Vignette>(true); vig.intensity.Override(.18f); vig.smoothness.Override(.45f);
         AssetDatabase.CreateAsset(profile, Gen + "/FarmPost.asset");
         foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
@@ -470,6 +485,22 @@ public static class FarmProductionPass {
         var v = go.AddComponent<FarmVillager>(); v.waypoints = YardRoute; v.seed = seed; v.clipSpeedAtOneMetrePerSecond = clipScale;
     }
 
+    static bool Finite(SphericalHarmonicsL2 sh) {
+        var dirs = new[] { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back }; var c = new Color[6];
+        sh.Evaluate(dirs, c);
+        return c.All(x => !float.IsNaN(x.r + x.g + x.b) && !float.IsInfinity(x.r + x.g + x.b) && x.r < 50 && x.g < 50 && x.b < 50 && x.r > -1 && x.g > -1 && x.b > -1);
+    }
+
+    /// <summary>Null if the bake output is usable, else the reason.</summary>
+    public static string ValidateBakedGI() {
+        var lp = LightmapSettings.lightProbes;
+        if (lp == null || lp.count == 0) return "no baked light probes";
+        int bad = lp.bakedProbes.Count(sh => !Finite(sh));
+        if (bad > 0) return bad + "/" + lp.count + " light probes not finite";
+        if (!Finite(RenderSettings.ambientProbe)) return "ambient probe not finite";
+        return null;
+    }
+
     // ------------------------------------------------------------------ report
     static Report Describe(Terrain terrain, List<GameObject> characters, int converted, int probeLit, bool baked, float bakeSeconds, List<string> notes) {
         var renderers = UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
@@ -481,6 +512,7 @@ public static class FarmProductionPass {
             pipeline = GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.GetType().Name : "Built-in",
             sourceHash = Hash128.Compute(File.ReadAllText("Assets/FarmGenerated/source.json")).ToString(),
             lightmapsBaked = baked, lightmaps = LightmapSettings.lightmaps.Length,
+            bakedLightProbes = LightmapSettings.lightProbes != null ? LightmapSettings.lightProbes.count : 0,
             lightProbes = UnityEngine.Object.FindObjectsByType<LightProbeGroup>(FindObjectsSortMode.None).Sum(g => g.probePositions.Length),
             reflectionProbes = UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None).Length,
             terrainLayers = td.terrainLayers.Length, detailPrototypes = td.detailPrototypes.Length, detailInstances = detailInstances,
@@ -491,7 +523,7 @@ public static class FarmProductionPass {
             audioSources = UnityEngine.Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Length,
             animatedCharacters = characters.Count,
             mecanimControllers = UnityEngine.Object.FindObjectsByType<Animator>(FindObjectsSortMode.None).Count(a => a.runtimeAnimatorController != null),
-            staticLightmappedRenderers = renderers.OfType<MeshRenderer>().Count(r => r.receiveGI == ReceiveGI.Lightmaps && GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.ContributeGI)),
+            staticLightmappedRenderers = renderers.OfType<MeshRenderer>().Count(r => GameObjectUtility.GetStaticEditorFlags(r.gameObject).HasFlag(StaticEditorFlags.ContributeGI)),
             probeLitRenderers = probeLit, convertedStandardMaterials = converted,
             volumeOverrides = vol != null ? vol.sharedProfile.components.Where(c => c.active).Select(c => c.GetType().Name).ToArray() : new string[0],
             bakeSeconds = bakeSeconds, notes = notes.ToArray()

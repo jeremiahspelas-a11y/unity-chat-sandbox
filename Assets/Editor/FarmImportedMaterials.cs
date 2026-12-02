@@ -37,9 +37,11 @@ public static class FarmImportedMaterials {
     // Native Standard shader for yard and route surfaces. Keep roughness matte; color and normal are acquired maps.
     public static void ApplyStandard(Material m,string role,Vector2 scale){
         var id=Id(role);if(id==null)throw new Exception("Missing finish role "+role);
-        m.SetTexture("_MainTex",Map(id,"Color",false,false));m.SetTextureScale("_MainTex",scale);
+        // Pipeline-aware: URP/Lit draws _BaseMap/_Smoothness; Built-in Standard draws _MainTex/_Glossiness.
+        string color=m.HasProperty("_BaseMap")?"_BaseMap":"_MainTex";
+        m.SetTexture(color,Map(id,"Color",false,false));m.SetTextureScale(color,scale);
         m.SetTexture("_BumpMap",Map(id,"NormalGL",true,true));m.SetTextureScale("_BumpMap",scale);m.EnableKeyword("_NORMALMAP");
-        m.SetFloat("_BumpScale",role=="grass"?.35f:.55f);m.SetFloat("_Glossiness",.08f);EditorUtility.SetDirty(m);
+        m.SetFloat("_BumpScale",role=="grass"?.35f:.55f);m.SetFloat(m.HasProperty("_Smoothness")?"_Smoothness":"_Glossiness",.08f);EditorUtility.SetDirty(m);
     }
     public static void MapGeometry(Mesh mesh,string role){
         if(Id(role)==null)return;
