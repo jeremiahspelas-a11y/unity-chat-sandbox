@@ -1,0 +1,51 @@
+name: Native Unity Editor authoring proof
+on:
+  push:
+    branches: [native-unity-editor-authoring]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-unity-editor-authoring
+  cancel-in-progress: false
+jobs:
+  editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: unity-native-authoring-6000.3.29f1-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json') }}
+      - name: Run licensed Unity Editor and EditMode / PlayMode tests (no publishing)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          test -n "$UNITY_EMAIL" && test -n "$UNITY_PASSWORD"
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root -e OPERATIONS=test \
+            -e UNITY_BIN=/opt/unity/Editor/Unity -e PROJECT=/work -e OUT=/work/artifacts \
+            -v "$PWD":/work -w /work unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0 bash ci/unity-run.sh
+      - name: Verify native asset authoring test and collect generated Unity files
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" artifacts Library Assets/NativeAssetLab Assets/NativeAssetLab.meta 2>/dev/null || true
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET
+          p=pathlib.Path('artifacts/editmode-results.xml')
+          assert p.is_file(), 'Unity EditMode result missing'
+          root=ET.parse(p).getroot()
+          cases=[c for c in root.iter('test-case') if 'UnityEditorAuthorsPersistentPrefabWithClearDoorwayAndTwoSidedSolidWall' in c.get('fullname','')]
+          assert len(cases)==1 and cases[0].get('result')=='Passed', 'Native Unity authoring test did not pass'
+          assert pathlib.Path('Assets/NativeAssetLab/TimberDoorWall.prefab').is_file(), 'Prefab missing'
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-editor-authoring-evidence
+          path: |
+            artifacts/
+            Assets/NativeAssetLab/
+            Assets/NativeAssetLab.meta
+          retention-days: 7
