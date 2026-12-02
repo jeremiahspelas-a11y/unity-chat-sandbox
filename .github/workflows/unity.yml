@@ -101,11 +101,13 @@ jobs:
         if: success() && needs.plan.outputs.publish == 'true'
         run: |
           npm install --prefix "$RUNNER_TEMP/farm-browser" --no-audit --no-fund playwright@1.51.1
-          "$RUNNER_TEMP/farm-browser/node_modules/.bin/playwright" install --with-deps chromium
+          # Google Chrome (proprietary codecs like Android Chrome): Unity WebGL audio is always AAC, which
+          # Playwright's open-source Chromium cannot decode (console errors in run 46919165722).
+          "$RUNNER_TEMP/farm-browser/node_modules/.bin/playwright" install --with-deps chromium chrome
           python3 -m http.server 8765 --directory artifacts/webgl > "$RUNNER_TEMP/farm-server.log" 2>&1 &
           SERVER=$!
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
-          NODE_PATH="$RUNNER_TEMP/farm-browser/node_modules" node ci/farm-browser-check.cjs http://127.0.0.1:8765/ artifacts/browser
+          FARM_BROWSER_CHANNEL=chrome NODE_PATH="$RUNNER_TEMP/farm-browser/node_modules" node ci/farm-browser-check.cjs http://127.0.0.1:8765/ artifacts/browser
       - name: Include exact-revision rendered evidence in farm preview
         if: success() && needs.plan.outputs.publish == 'true'
         run: |

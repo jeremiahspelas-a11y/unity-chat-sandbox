@@ -8,7 +8,9 @@ const path=require('path');
  const result={url,mode:'headless Chromium software-rendered, phone viewport',passed:false,checks:{},screenshots:[],samples:[],errors:[]};
  let browser;
  try{
-  browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const channel=process.env.FARM_BROWSER_CHANNEL||undefined; // 'chrome' in CI: real Chrome codecs (AAC), like Android Chrome
+  browser=await chromium.launch({channel,args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  result.browser=channel||'chromium';
   const page=await browser.newPage({viewport:{width:832,height:384},deviceScaleFactor:1,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (Linux; Android 14; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'});
   page.on('pageerror',e=>result.errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error')result.errors.push(m.text().slice(0,500));});
