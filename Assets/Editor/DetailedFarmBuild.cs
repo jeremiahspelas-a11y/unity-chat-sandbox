@@ -25,7 +25,7 @@ public static class DetailedFarmBuild {
         string path=Generated+"/mat_"+kind+".mat";m=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}m.shader=shader;
         float style=kind=="roof"?2:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:kind=="limewash"?9:kind=="soot"?10:1;
-        m.SetFloat("_Style",style);m.SetTexture("_DetailTex",FarmSurfacePipeline.TextureFor(kind));m.SetFloat("_Glossiness",kind.StartsWith("glass")?.65f:.12f);m.enableInstancing=true;EditorUtility.SetDirty(m);mats[kind]=m;return m;
+        m.SetFloat("_Style",style);m.SetTexture("_DetailTex",FarmSurfacePipeline.TextureFor(kind));FarmImportedMaterials.Apply(m,kind);m.SetFloat("_Glossiness",kind.StartsWith("glass")?.65f:.12f);m.enableInstancing=true;EditorUtility.SetDirty(m);mats[kind]=m;return m;
     }
     static Material Plain(string name,Color c){
         string path=Generated+"/plain_"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -39,7 +39,7 @@ public static class DetailedFarmBuild {
         int n=p.positions.Length/3;var vs=new Vector3[n];var ns=new Vector3[n];var cs=new Color[n];var uv=new Vector2[n];
         for(int i=0;i<n;i++){vs[i]=V(p.positions,i*3);ns[i]=V(p.normals,i*3);cs[i]=new Color(p.colors[i*3],p.colors[i*3+1],p.colors[i*3+2],1);uv[i]=new Vector2(p.uv[i*2],p.uv[i*2+1]);}
         var mesh=new Mesh{name=p.name};if(n>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
-        mesh.vertices=vs;mesh.normals=ns;mesh.colors=cs;mesh.uv=uv;mesh.triangles=p.indices;mesh.RecalculateBounds();
+        mesh.vertices=vs;mesh.normals=ns;mesh.colors=cs;mesh.uv=uv;mesh.triangles=p.indices;FarmImportedMaterials.MapGeometry(mesh,p.kind);mesh.RecalculateBounds();
         string path=Generated+"/"+p.name+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if(old==null)AssetDatabase.CreateAsset(mesh,path);else{EditorUtility.CopySerialized(mesh,old);UnityEngine.Object.DestroyImmediate(mesh);mesh=old;}
         var g=new GameObject(p.name);g.transform.SetParent(parent,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=Mat(p.kind);

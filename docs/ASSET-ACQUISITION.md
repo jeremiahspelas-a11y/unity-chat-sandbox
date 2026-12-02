@@ -1,0 +1,7 @@
+# Asset acquisition and Unity integration
+
+Three free CC0 material candidates: [Plaster001](https://ambientcg.com/view?id=Plaster001), [Planks009](https://ambientcg.com/view?id=Planks009), [Bricks087](https://ambientcg.com/view?id=Bricks087). These are material analogues, not proof of exact historical construction. Download 1K JPG archives, validate archive and three map payloads each, record hashes. Unity TextureImporter imports at max 512px, with correct linear/sRGB handling and normal-map conversion; the actual source shader samples color, roughness and normal maps. Existing procedural materials remain for unmatched roles, including roof. Initial preflight runs independently of the Unity queue. Native build and visual review still required; chimney and facade changes inherited from main candidate.
+
+## Unity's own Asset Library CLI
+
+Official docs: https://docs.unity.com/en-us/asset-store/asset-library/cli-introduction and https://docs.unity.com/en-us/asset-store/asset-library/cli-install . Experimental CLI supports search, inspection, download and project import. Requires Unity CLI 1.0+, authenticated Unity account and active organization; existing GameCI license activation is not evidence of CLI authentication. Test doctor before using it; no automatic license acceptance or purchases. Ordinary Asset Store EULA assets must not be committed as raw redistributable content to the public repository. Use a private authorized asset cache for such assets if approved. Public CC0 workflow avoids that dependency.

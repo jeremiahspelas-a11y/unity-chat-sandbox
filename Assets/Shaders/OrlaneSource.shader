@@ -1,12 +1,12 @@
 Shader "Orlane/SourceSurface" {
- Properties { _DetailTex("Shared material detail (RGB albedo, A roughness)",2D)="white"{} _Style("Surface style",Float)=1 _Glossiness("Smoothness",Range(0,1))=.12 }
+ Properties { _ImportedPBR("Imported material enabled",Float)=0 _BaseMap("Imported color",2D)="white"{} _RoughnessMap("Imported roughness",2D)="white"{} _NormalMap("Imported normal",2D)="bump"{} _DetailTex("Shared material detail (RGB albedo, A roughness)",2D)="white"{} _Style("Surface style",Float)=1 _Glossiness("Smoothness",Range(0,1))=.12 }
  SubShader {
   Tags { "RenderType"="Opaque" } LOD 200 Cull Off
   CGPROGRAM
   #pragma surface surf Standard fullforwardshadows vertex:vert
   #pragma target 3.0
-  struct Input { float3 worldPos; float3 worldNormal; float4 tint; };
-  sampler2D _DetailTex;
+  struct Input { float3 worldPos; float3 worldNormal; float4 tint; float2 uv_BaseMap; };
+  sampler2D _DetailTex,_BaseMap,_RoughnessMap,_NormalMap; float _ImportedPBR;
   float _Style,_Glossiness;
   void vert(inout appdata_full v,out Input o){UNITY_INITIALIZE_OUTPUT(Input,o);o.tint=v.color;}
   float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
@@ -29,6 +29,7 @@ Shader "Orlane/SourceSurface" {
    o.Albedo=max(.002,i.tint.rgb*v*detail.rgb);
    o.Occlusion=saturate(i.tint.a);
    o.Smoothness=min(_Glossiness,1-detail.a);o.Alpha=1;
+   if(_ImportedPBR>.5){float2 uv=i.uv_BaseMap; o.Albedo=tex2D(_BaseMap,uv).rgb*lerp(1,i.tint.rgb,.45);o.Smoothness=1-tex2D(_RoughnessMap,uv).r;o.Normal=UnpackNormal(tex2D(_NormalMap,uv));}
   }
   ENDCG
  } FallBack "Diffuse"

@@ -1,0 +1,18 @@
+name: CC0 material acquisition
+on:
+  push:
+    branches: [farm-cc0-material-library]
+    paths: ['ci/farm-source/**', '.github/workflows/material-library-preflight.yml']
+permissions:
+  contents: read
+jobs:
+  download:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci/farm-source/fetch-materials.py artifacts/materials "${{ runner.temp }}/pbr-cache"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensed-pbr-maps
+          path: artifacts/materials

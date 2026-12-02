@@ -17,3 +17,7 @@ if [ ! -f "$SRC/node_modules/three/package.json" ]; then
  tar -xzf "$CACHE/three.tgz" --strip-components=1 -C "$SRC/node_modules/three"
 fi
 node "$SRC/export.mjs" "$ROOT/Assets/FarmGenerated/source.json"
+
+python3 "$SRC/fetch-materials.py" "$ROOT/Assets/FarmGenerated/ImportedPBR" "$CACHE/pbr"
+mkdir -p "$ROOT/artifacts"
+cp "$ROOT/Assets/FarmGenerated/ImportedPBR/material-provenance.json" "$ROOT/artifacts/material-provenance.json"
