@@ -1,6 +1,6 @@
 {
-  "request_id": "req-019-integrated-roof-pbr-farm",
-  "request_source": "requests/req-019-integrated-roof-pbr-farm.json",
+  "request_id": "req-020-wall-shell-hearth-inspection",
+  "request_source": "requests/req-020-wall-shell-hearth-inspection.json",
   "operations": [
     "validate",
     "test",
@@ -9,13 +9,13 @@
   ],
   "status": "success",
   "reason": "",
-  "source_commit": "3736b074511d43ad2978276a6dc9ae93c0362cf1",
+  "source_commit": "acd08251849d5f70b18896f5d62c24779a84098e",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 15,
-      "passed": 15,
+      "total": 16,
+      "passed": 16,
       "failed": 0,
       "skipped": 0
     },
@@ -39,14 +39,23 @@
     "windowApertures": 4,
     "furnishingRecords": 15,
     "meshGroups": 30,
-    "vertices": 14403,
-    "triangles": 6116,
+    "vertices": 13971,
+    "triangles": 5972,
     "sourcePieces": 532,
     "hingedDoors": 6,
     "rooms": 5,
     "reachableRooms": 5,
     "renderers": 136,
     "colliders": 62,
+    "wallShell": {
+      "wallPatches": 36,
+      "verticesBefore": 1296,
+      "verticesAfter": 864,
+      "trianglesBefore": 432,
+      "trianglesAfter": 288,
+      "internalFacePairsRemoved": 36,
+      "exposedQuadsPreserved": 144
+    },
     "roofOrientation": {
       "topTriangles": 76,
       "undersideTriangles": 76,
@@ -102,7 +111,7 @@
       "removedPieces": 2
     },
     "roofTrianglesCut": 6,
-    "occlusionVertices": 13329,
+    "occlusionVertices": 12897,
     "materialTextureCount": 13,
     "routes": [
       {
@@ -179,7 +188,8 @@
       "roofCutaway": true,
       "eyeView": true,
       "farmWide": true,
-      "allElevationsCaptured": true
+      "allElevationsCaptured": true,
+      "hearthInspectionCaptured": true
     },
     "screenshots": [
       "01-exterior.png",
@@ -189,17 +199,18 @@
       "elevation-north.png",
       "elevation-east.png",
       "elevation-south.png",
-      "elevation-west.png"
+      "elevation-west.png",
+      "kitchen-hearth.png"
     ],
     "samples": [
-      2.5,
-      2.58,
-      3.38,
-      2.56,
-      2.55
+      2.57,
+      2.57,
+      3.41,
+      2.62,
+      2.58
     ],
     "errors": [],
-    "startupSeconds": 4.724,
+    "startupSeconds": 4.513,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -212,14 +223,14 @@
       "facadeIndex": -1,
       "fps": 0.47
     },
-    "emulatedFpsMedian": 2.56
+    "emulatedFpsMedian": 2.58
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (17400183 bytes)"
+    "webgl build ok (17401283 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46812453834",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46813447139",
   "artifact": "unity-webgl-and-logs",
   "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
-  "finished_utc": "2026-12-02T05:08:42Z"
+  "finished_utc": "2026-12-02T05:30:08Z"
 }
