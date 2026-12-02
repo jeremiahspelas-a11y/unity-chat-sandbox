@@ -1,0 +1,10 @@
+{
+  "id": "req-010-farm-navigation-browser",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Fix confirmed Ubuntu/Playwright incompatibility and address disconnected elevated farmhouse navigation with real timber ramps, clear approach points and finer bake."
+}

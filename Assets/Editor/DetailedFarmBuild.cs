@@ -68,14 +68,34 @@ public static class DetailedFarmBuild {
             var c=h.gameObject.AddComponent<BoxCollider>();c.center=bnd.center;c.size=Vector3.Max(bnd.size,new Vector3(.04f,.04f,.04f));
             var ob=h.gameObject.AddComponent<NavMeshObstacle>();ob.center=c.center;ob.size=c.size;ob.carving=true;h.SetOpen(false);h.gameObject.SetActive(false);
         }
+        // Connect the elevated original plinth to the yard with real, collidable wooden approaches.
+        // Align with the original door pivots rather than the nominal centre of the house.
+        foreach(var door in d.doors){
+            if(!door.name.StartsWith("source-door-"))continue;
+            var pivot=V(door.pivot);
+            bool north=door.name.EndsWith("north");
+            float sign=north?-1f:1f;
+            float wallZ=north?0f:d.houseDepth;
+            float x=pivot.x+.455f;
+            float top=d.houseFloor-.015f;
+            float deck=north?1.83f:.28f;
+            float run=Mathf.Max(1.8f,top/Mathf.Tan(18f*Mathf.Deg2Rad));
+            float near=wallZ+sign*deck;
+            // Cover the approach and threshold with a level deck; the original porch stays visible.
+            Cube(root,door.name+" threshold approach",new Vector3(x,top-.06f,wallZ+sign*(deck*.5f)),new Vector3(1.04f,.12f,deck+.12f),wood);
+            var ramp=Cube(root,door.name+" timber access ramp",new Vector3(x,top*.5f-.055f,near+sign*run*.5f),new Vector3(1.04f,.11f,Mathf.Sqrt(run*run+top*top)),wood);
+            ramp.transform.localRotation=Quaternion.Euler(sign*Mathf.Atan2(top,run)*Mathf.Rad2Deg,0,0);
+            // Supporting posts under the ramp are visible construction, not navigation shortcuts.
+            for(int side=-1;side<=1;side+=2){Cube(root,"Approach support",new Vector3(x+side*.40f,top*.20f,near+sign*run*.45f),new Vector3(.10f,top*.4f,.10f),wood);}
+        }
         Physics.SyncTransforms();
         var surface=root.gameObject.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;
         var sources=new List<NavMeshBuildSource>();NavMeshBuilder.CollectSources(root,~0,NavMeshCollectGeometry.PhysicsColliders,0,new List<NavMeshBuildMarkup>(),sources);
-        var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.19f;settings.agentHeight=1.6f;settings.agentClimb=.26f;settings.overrideVoxelSize=true;settings.voxelSize=.07f;
+        var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.19f;settings.agentHeight=1.6f;settings.agentClimb=.26f;settings.agentSlope=40f;settings.minRegionArea=.05f;settings.overrideVoxelSize=true;settings.voxelSize=.045f;
         var nav=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(new Vector3(-5,1.5f,7),new Vector3(58,11,44)),Vector3.zero,Quaternion.identity);
         if(nav==null)throw new Exception("Detailed farm NavMesh missing");
         string navPath=Generated+"/nav.asset";AssetDatabase.DeleteAsset(navPath);AssetDatabase.CreateAsset(nav,navPath);surface.navMeshData=nav;surface.AddData();
-        foreach(var g in doorObjects)g.SetActive(true);
+        // Measure the unobstructed baked routes before enabling any door carving obstacles.
         var camera=new GameObject("Farm Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.61f,.73f,.81f);camera.nearClipPlane=.04f;camera.farClipPlane=100;
         var sun=new GameObject("Late morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.transform.rotation=Quaternion.Euler(42,-42,0);sun.color=new Color(1,.92f,.78f);sun.intensity=1.25f;sun.shadows=LightShadows.Soft;RenderSettings.sun=sun;
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.57f,.63f,.70f);RenderSettings.ambientEquatorColor=new Color(.39f,.39f,.34f);RenderSettings.ambientGroundColor=new Color(.23f,.21f,.18f);
@@ -87,7 +107,7 @@ public static class DetailedFarmBuild {
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
     }
-    [Serializable] class RoomMetric {public string name;public bool sampled,reachable;public float pathMeters;}
+    [Serializable] class RoomMetric {public string name;public bool sampled,reachable;public float pathMeters;public Vector3 sampledPoint;public string pathStatus;}
     [Serializable] class Metrics {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
@@ -104,10 +124,12 @@ public static class DetailedFarmBuild {
         bool hasStart=NavMesh.SamplePosition(lab.agent.transform.position,out var start,1.0f,NavMesh.AllAreas);
         foreach(var room in d.rooms){
             var point=V(room.point);var route=new RoomMetric{name=room.name};
-            route.sampled=NavMesh.SamplePosition(point,out var end,.65f,NavMesh.AllAreas);
+            route.sampled=NavMesh.SamplePosition(point,out var end,.65f,NavMesh.AllAreas)&&Mathf.Abs(end.position.y-d.houseFloor)<.25f;
+            route.sampledPoint=end.position;
             if(hasStart&&route.sampled){
                 var path=new NavMeshPath();
                 route.reachable=NavMesh.CalculatePath(start.position,end.position,NavMesh.AllAreas,path)&&path.status==NavMeshPathStatus.PathComplete;
+                route.pathStatus=path.status.ToString();
                 if(route.reachable){m.reachableRooms++;for(int i=1;i<path.corners.Length;i++)route.pathMeters+=Vector3.Distance(path.corners[i-1],path.corners[i]);}
             }
             routes.Add(route);

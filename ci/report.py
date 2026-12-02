@@ -24,9 +24,9 @@ def load_optional(path):
 
 doc = {
     "request_id": e("REQ_ID"), "request_source": e("REQ_SOURCE"), "operations": [o for o in e("REQ_OPS", "").split(",") if o],
-    "status": status, "reason": e("REQ_REASON") or "; ".join(n for n in summary.get("notes", []) if "fail" in n),
+    "status": status, "reason": e("REQ_REASON") or "; ".join(n for n in summary.get("notes", []) if "fail" in n) or ("Unity or browser acceptance job failed; see run logs" if status == "failure" and unity_result != "success" else "Deployment failed" if status == "failure" else ""),
     "source_commit": e("GITHUB_SHA"), "engine_version": e("UNITY_VERSION"),
-    "execution_backend": f"GitHub-hosted {e('RUNNER_NAME_HINT', 'ubuntu-latest')} runner + {e('UNITY_IMAGE')}",
+    "execution_backend": f"GitHub-hosted {e('RUNNER_NAME_HINT', 'ubuntu-24.04')} runner + {e('UNITY_IMAGE')}",
     "tests": tests, "farm_metrics": load_optional("artifacts/farm-metrics.json"),
     "browser_metrics": load_optional("artifacts/browser/browser-metrics.json"), "notes": summary.get("notes", []),
     "run_url": run_url, "artifact": "unity-webgl-and-logs" if e("REQ_RUN_UNITY") == "true" else None,

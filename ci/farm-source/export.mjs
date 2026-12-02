@@ -95,7 +95,9 @@ for(const side of [-1,1]){
  for(const y of [.4,doorHeight-.4]){const m=new THREE.Mesh(new THREE.BoxGeometry(width,.13,.035),mat);m.position.set(sign*width/2,y,.045);hinge.add(m);}
  exportDoor(hinge,hinge.name);
 }
-const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>({name:id,point:[(x+xx)/2*h.w/20,base.floorY-origin.y+.05,(z+zz)/2*h.d/28].map(round)}));
+// Clear intended approach points from the source furnishings/plan, rather than furniture-occupied room centres.
+const roomTargets={common:[10,7.5],parents:[6,13.5],children:[15.5,13.5],hall:[10,15],kitchen:[10,24]};
+const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>{const p=roomTargets[id]||[(x+xx)/2,(z+zz)/2];return {name:id,point:[p[0]*h.w/20,base.floorY-origin.y+.05,p[1]*h.d/28].map(round)};});
 const result={sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);

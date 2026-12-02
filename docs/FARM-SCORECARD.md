@@ -23,3 +23,15 @@
 | Terrain and materials | Actual terrain source, textured surfaces and coherent light | Separate visual/manual checks; currently reconstructed |
 
 Metrics are persisted under results/<request-id>.json and results/latest.json. Screenshots reside in the run artifact unity-webgl-and-logs/browser/; build failures still upload evidence. CI browser FPS is a software-rendered diagnostic and never an Android result. Do not claim visual acceptance from compilation or numeric geometry counts. Do not send the previous version as a new deliverable. Keep the original Orlane production repository intact. A change should name which metric it improves and what it risks. No private adventure text or treasure contents in this public sandbox.
+
+## Revision 009 — measured baseline, rejected before deployment
+
+- 8/8 EditMode and 8/8 PlayMode; 15,002,068 bytes WebGL compiled.
+- Original house geometry retained: 116/122 pieces (95.08%); 98 original barn pieces; 4 window apertures; 15 furnishing records; 6 hinged doors.
+- Export: 25 mesh groups, 12,627 vertices, 5,528 triangles, 483 source pieces; scene 134 renderers, 52 colliders.
+- Static baked navigation: 0/5 reachable rooms (all sampled). Browser acceptance did not run: Playwright 1.51.1 rejected ubuntu26.04 runner. No deployment.
+- Evidence: results/req-009-farm-scorecard.json; run 46785764261.
+
+## Revision 010 — submitted repair
+
+Pin Unity/Playwright job to ubuntu-24.04; add physical timber access ramps to original elevated door thresholds; refine NavMesh voxels; use clear room approach points; delay door obstacles until after baked route diagnostics; record sampled positions and path status. Preserve original source mesh counts and visual browser gate. No claim of improved navigation or deployment until actual results return.
