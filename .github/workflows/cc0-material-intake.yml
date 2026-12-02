@@ -23,8 +23,10 @@ jobs:
                   return response.read(20_000_001)
           for role,slug in {"whitewash":"white_plaster_02","timber":"wooden_planks","masonry":"stone_wall"}.items():
               meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
-              for use,key in {"albedo":"diff","normal":"nor_gl","roughness":"rough"}.items():
-                  options=meta[key]["1k"]
+              for use,key in {"albedo":"Diffuse","normal":"nor_gl","roughness":"Rough"}.items():
+                  resolved=next((k for k in meta if k.casefold()==key.casefold()),None)
+                  if resolved is None: raise KeyError(f"{slug}: {key} missing; available maps: {list(meta)}")
+                  options=meta[resolved]["1k"]
                   entry=options.get("jpg") or options.get("png")
                   url=entry["url"]; parsed=urllib.parse.urlparse(url)
                   assert parsed.scheme=="https" and parsed.hostname in {"dl.polyhaven.org","cdn.polyhaven.com"}
