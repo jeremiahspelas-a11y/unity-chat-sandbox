@@ -148,6 +148,7 @@ public sealed class PhysicsDemo : MonoBehaviour {
         if (GUI.Button(new Rect(x, 44, bw, 56), "Blast")) Blast(); x += bw + 8;
         if (GUI.Button(new Rect(x, 44, bw, 56), slowMo ? "Normal" : "Slow-mo")) ToggleSlowMo(); x += bw + 8;
         if (GUI.Button(new Rect(x, 44, bw, 56), "Reset")) ResetAll();
-        GUI.Label(new Rect(16, 106, w - 32, 60), "Tap to throw a ball there · drag to orbit · pinch to zoom");
+        GUI.Label(new Rect(16, 106, w - 32, 35), "Tap to throw a ball there · drag to orbit · pinch to zoom");
+        if (GUI.Button(new Rect(16, 145, Mathf.Min(w - 32, 230), 40), "Orlane Farm Lab")) { if (slowMo) ToggleSlowMo(); UnityEngine.SceneManagement.SceneManager.LoadScene("FarmLab"); }
     }
 }

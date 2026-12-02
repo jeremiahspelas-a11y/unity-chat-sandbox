@@ -1,0 +1,10 @@
+{
+  "id": "req-006-farm-lab",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Separate Orlane farm scene from original dimensional and partition data; preserve physics playground; test doors and navigation."
+}

@@ -1,0 +1,59 @@
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.SceneManagement;
+
+public sealed class FarmLab : MonoBehaviour {
+    public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
+    bool firstPerson,closed=true,dragging; float yaw=35,pitch=55,distance=19,lastPinch; Vector2 start;
+    string message="Tap ground to walk; doors start closed";
+    readonly string[] names={"Common","Parents","Children","Hall","Kitchen"};
+    float Scale=>Mathf.Max(1f,Screen.width/850f);
+    bool Hud(Vector2 p)=>Screen.height-p.y<160*Scale;
+    void Start(){
+        Time.timeScale=1;Time.fixedDeltaTime=.02f;
+        if(!agent.isOnNavMesh && NavMesh.SamplePosition(agent.transform.position,out var h,2,NavMesh.AllAreas))agent.Warp(h.position);
+        Place();
+    }
+    public bool Go(Vector3 p){
+        if(!agent.isOnNavMesh || !NavMesh.SamplePosition(p,out var h,.7f,NavMesh.AllAreas)){message="No walkable surface";return false;}
+        var path=new NavMeshPath();
+        if(!agent.CalculatePath(h.position,path)||path.status!=NavMeshPathStatus.PathComplete){message="Route blocked";return false;}
+        agent.SetPath(path);message="Walking to destination";return true;
+    }
+    void Place(){
+        var cam=Camera.main;if(cam==null)return;
+        if(firstPerson){cam.transform.position=agent.transform.position+Vector3.up*1.62f;cam.transform.rotation=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);cam.fieldOfView=65;}
+        else{cam.transform.position=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);cam.transform.LookAt(target);cam.fieldOfView=Screen.height>Screen.width?65:50;}
+    }
+    void Update(){
+        if(Input.touchCount>=2){float d=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(lastPinch>0&&!firstPerson)distance=Mathf.Clamp(distance-(d-lastPinch)*.025f,5,38);lastPinch=d;dragging=true;Place();return;}
+        lastPinch=0;
+        bool touch=Input.touchCount==1;
+        var p=touch?Input.GetTouch(0).position:(Vector2)Input.mousePosition;
+        bool down=touch?Input.GetTouch(0).phase==TouchPhase.Began:Input.GetMouseButtonDown(0);
+        bool held=touch?Input.GetTouch(0).phase==TouchPhase.Moved:Input.GetMouseButton(0);
+        bool up=touch?Input.GetTouch(0).phase==TouchPhase.Ended:Input.GetMouseButtonUp(0);
+        if(down){start=p;dragging=false;}
+        if(held&&!Hud(start)&&(dragging||Vector2.Distance(p,start)>10*Scale)){
+            dragging=true;var delta=touch?Input.GetTouch(0).deltaPosition:(Vector2)Input.mousePositionDelta;yaw+=delta.x*.24f;pitch=Mathf.Clamp(pitch-delta.y*.20f,firstPerson?-70:12,firstPerson?70:86);
+        }
+        if(up&&!dragging&&!Hud(start)&&Camera.main!=null&&Physics.Raycast(Camera.main.ScreenPointToRay(p),out var hit,100)){
+            if(System.Array.IndexOf(doors,hit.collider.gameObject)>=0){hit.collider.gameObject.SetActive(false);message="Door opened";}
+            else Go(hit.point);
+        }
+        if(!firstPerson)distance=Mathf.Clamp(distance-Input.mouseScrollDelta.y,5,38);
+        Place();
+    }
+    void OnGUI(){
+        GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));float w=Screen.width/Scale;GUI.skin.button.fontSize=w<500?13:16;GUI.skin.label.fontSize=13;
+        GUI.Label(new Rect(8,4,w-16,24),"ORLANE • Farm architecture lab");
+        float b=(w-20)/4;
+        if(GUI.Button(new Rect(4,30,b,44),"Playground"))SceneManager.LoadScene("Sandbox");
+        if(GUI.Button(new Rect(8+b,30,b,44),firstPerson?"Orbit":"Eye view")){firstPerson=!firstPerson;pitch=firstPerson?0:55;marker.SetActive(!firstPerson);Place();}
+        if(GUI.Button(new Rect(12+2*b,30,b,44),roof.activeSelf?"Cut roof":"Show roof"))roof.SetActive(!roof.activeSelf);
+        if(GUI.Button(new Rect(16+3*b,30,b,44),closed?"Open doors":"Close doors")){closed=!closed;foreach(var d in doors)d.SetActive(closed);message=closed?"Doors closed":"Doors open";}
+        float room=(w-24)/5;
+        for(int i=0;i<names.Length;i++)if(GUI.Button(new Rect(4+i*(room+4),78,room,40),names[i]))Go(roomPoints[i]);
+        GUI.Label(new Rect(8,122,w-16,34),message+" • drag to look, pinch to zoom");
+    }
+}
