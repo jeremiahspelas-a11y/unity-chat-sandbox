@@ -1,21 +1,21 @@
 {
-  "request_id": "req-015-native-wall-preview-unblocked",
-  "request_source": "requests/req-015-native-wall-preview-unblocked.json",
+  "request_id": "req-019-integrated-roof-pbr-farm",
+  "request_source": "requests/req-019-integrated-roof-pbr-farm.json",
   "operations": [
     "validate",
     "test",
     "build",
     "publish"
   ],
-  "status": "failure",
-  "reason": "Unity or browser acceptance job failed; see run logs",
-  "source_commit": "70de7f68ebf93e36fd3084b5eafb679894574cd1",
+  "status": "success",
+  "reason": "",
+  "source_commit": "3736b074511d43ad2978276a6dc9ae93c0362cf1",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 13,
-      "passed": 13,
+      "total": 15,
+      "passed": 15,
       "failed": 0,
       "skipped": 0
     },
@@ -47,6 +47,12 @@
     "reachableRooms": 5,
     "renderers": 136,
     "colliders": 62,
+    "roofOrientation": {
+      "topTriangles": 76,
+      "undersideTriangles": 76,
+      "topCorrections": 37,
+      "undersideCorrections": 37
+    },
     "facade": {
       "removedWindowDecorations": 36,
       "limewashPatches": 36,
@@ -164,7 +170,7 @@
   "browser_metrics": {
     "url": "http://127.0.0.1:8765/",
     "mode": "headless Chromium software-rendered, phone viewport",
-    "passed": false,
+    "passed": true,
     "checks": {
       "http200": true,
       "directFarmStartup": true,
@@ -173,8 +179,7 @@
       "roofCutaway": true,
       "eyeView": true,
       "farmWide": true,
-      "allElevationsCaptured": true,
-      "nativeUnityWallReady": true
+      "allElevationsCaptured": true
     },
     "screenshots": [
       "01-exterior.png",
@@ -184,20 +189,17 @@
       "elevation-north.png",
       "elevation-east.png",
       "elevation-south.png",
-      "elevation-west.png",
-      "native-wall-front.png"
+      "elevation-west.png"
     ],
     "samples": [
-      3.57,
-      3.94,
-      3.72,
-      3.67,
-      3.69
+      2.5,
+      2.58,
+      3.38,
+      2.56,
+      2.55
     ],
-    "errors": [
-      "TimeoutError: page.waitForEvent: Timeout 15000ms exceeded while waiting for event \"console\"\n=========================== logs ===========================\nwaiting for event \"console\"\n============================================================"
-    ],
-    "startupSeconds": 4.431,
+    "errors": [],
+    "startupSeconds": 4.724,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -210,14 +212,14 @@
       "facadeIndex": -1,
       "fps": 0.47
     },
-    "emulatedFpsMedian": 3.69
+    "emulatedFpsMedian": 2.56
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (15792869 bytes)"
+    "webgl build ok (17400183 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46806887166",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46812453834",
   "artifact": "unity-webgl-and-logs",
-  "playable_url": null,
-  "finished_utc": "2026-12-02T04:23:29Z"
+  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
+  "finished_utc": "2026-12-02T05:08:42Z"
 }
