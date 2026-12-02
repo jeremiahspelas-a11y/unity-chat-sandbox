@@ -1,0 +1,5 @@
+{
+  "id": "req-023-unity-native-production",
+  "operations": ["validate", "test", "build", "publish"],
+  "note": "Farm on Unity-native systems: URP + post-processing, Progressive Lightmapper probe GI (validated), Unity Terrain with CC0 layers, Shader Graph details/pond from Unity's official sample, particles, spatial audio, Mecanim/NavMesh characters. Keeps req-022 geometry/materials. Local: EditMode 27/27, PlayMode 10/10."
+}
