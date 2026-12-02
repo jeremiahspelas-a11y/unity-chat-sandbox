@@ -1,0 +1,5 @@
+{
+  "id": "req-001-native-editor",
+  "workshop": "native-furniture-workshop",
+  "purpose": "Native Unity editor execution; generate generic reusable prefabs, WebGL and visual evidence, no deployment or private source"
+}
