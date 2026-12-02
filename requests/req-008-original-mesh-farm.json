@@ -1,0 +1,10 @@
+{
+  "id": "req-008-original-mesh-farm",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Import original source shell, roof, porch, window/door apertures and detailed furnishing meshes; hollow and furnish barn; texture shader and hinged doors; startup farm."
+}

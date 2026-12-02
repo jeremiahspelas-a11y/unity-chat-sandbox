@@ -46,6 +46,10 @@ run_unity() { # name, args...
 }
 
 if [ "$STATUS" = success ]; then
+  bash "$PROJECT/ci/farm-source/prepare.sh" || { STATUS=failure; note "original farm mesh export failed"; }
+fi
+
+if [ "$STATUS" = success ]; then
   run_unity prepare-scene -quit -executeMethod SandboxBuild.PrepareScene
   [ "${RC[prepare-scene]}" = 0 ] || { STATUS=failure; note "scene preparation failed"; }
 fi

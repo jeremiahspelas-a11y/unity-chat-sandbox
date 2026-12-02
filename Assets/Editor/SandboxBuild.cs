@@ -141,7 +141,7 @@ public static class SandboxBuild {
 
     public static void Build() {
         PrepareScene();
-        FarmBuild.PrepareScene();
+        DetailedFarmBuild.PrepareScene();
         PlayerSettings.productName = "Orlane - Twaine Farm";
         PlayerSettings.WebGL.nameFilesAsHashes = true;
         PlayerSettings.WebGL.dataCaching = false;

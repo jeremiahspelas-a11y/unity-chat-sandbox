@@ -1,0 +1,421 @@
+{
+  "plan": {
+    "schema": 1,
+    "unit": "ft",
+    "metersPerUnit": 0.3048,
+    "axes": "X east, Y up, Z south",
+    "house": [
+      20,
+      28
+    ],
+    "wallHeight": 8,
+    "wallThickness": 0.5,
+    "rooms": [
+      [
+        "common",
+        0.5,
+        0.5,
+        19.5,
+        10
+      ],
+      [
+        "parents",
+        0.5,
+        10.25,
+        8.25,
+        19.75
+      ],
+      [
+        "children",
+        11.75,
+        10.25,
+        19.5,
+        19.75
+      ],
+      [
+        "hall",
+        8.5,
+        10,
+        11.5,
+        20
+      ],
+      [
+        "kitchen",
+        0.5,
+        20,
+        19.5,
+        27.5
+      ]
+    ],
+    "walls": [
+      [
+        0,
+        0,
+        8.5,
+        0.5
+      ],
+      [
+        11.5,
+        0,
+        20,
+        0.5
+      ],
+      [
+        0,
+        27.5,
+        8.5,
+        28
+      ],
+      [
+        11.5,
+        27.5,
+        20,
+        28
+      ],
+      [
+        0,
+        0.5,
+        0.5,
+        27.5
+      ],
+      [
+        19.5,
+        0.5,
+        20,
+        27.5
+      ],
+      [
+        0.5,
+        10,
+        8.5,
+        10.25
+      ],
+      [
+        11.5,
+        10,
+        19.5,
+        10.25
+      ],
+      [
+        0.5,
+        19.75,
+        8.5,
+        20
+      ],
+      [
+        11.5,
+        19.75,
+        19.5,
+        20
+      ],
+      [
+        8.25,
+        10.25,
+        8.5,
+        17
+      ],
+      [
+        11.5,
+        10.25,
+        11.75,
+        17
+      ]
+    ],
+    "items": [
+      [
+        "dining table",
+        "common",
+        "table",
+        2.5,
+        3.2,
+        5,
+        2.3,
+        2.5,
+        "none",
+        [
+          8.25,
+          4.25
+        ]
+      ],
+      [
+        "north bench",
+        "common",
+        "bench",
+        2.5,
+        1.8,
+        5,
+        1,
+        1.5,
+        "none",
+        [
+          8.625,
+          2.3
+        ]
+      ],
+      [
+        "south bench",
+        "common",
+        "bench",
+        2.5,
+        5.9,
+        5,
+        1,
+        1.5,
+        "none",
+        [
+          8.625,
+          6.4
+        ]
+      ],
+      [
+        "settle",
+        "common",
+        "bench",
+        15.5,
+        0.5,
+        4,
+        1.7,
+        3,
+        "north",
+        [
+          17.3,
+          3
+        ]
+      ],
+      [
+        "side chest",
+        "common",
+        "chest",
+        17.5,
+        5,
+        2,
+        3,
+        1.8,
+        "east",
+        [
+          16.7,
+          6.5
+        ]
+      ],
+      [
+        "parents bed",
+        "parents",
+        "bed",
+        0.5,
+        10.25,
+        4.666666666666667,
+        6.666666666666667,
+        1.8,
+        "north",
+        [
+          6,
+          13.5
+        ]
+      ],
+      [
+        "linen chest",
+        "parents",
+        "chest",
+        0.5,
+        17.5,
+        3,
+        2.25,
+        1.9,
+        "west",
+        [
+          4.5,
+          18.5
+        ]
+      ],
+      [
+        "sons bunk",
+        "children",
+        "bunk",
+        11.75,
+        10.25,
+        2.8333333333333335,
+        6.5,
+        5.8,
+        "north",
+        [
+          15.5,
+          13.5
+        ]
+      ],
+      [
+        "daughter bed",
+        "children",
+        "bed",
+        16.666666666666668,
+        10.25,
+        2.8333333333333335,
+        6.5,
+        1.8,
+        "north",
+        [
+          15.625,
+          14.5
+        ]
+      ],
+      [
+        "clothes chest",
+        "children",
+        "chest",
+        17,
+        17.75,
+        2.5,
+        2,
+        1.8,
+        "east",
+        [
+          16,
+          18.5
+        ]
+      ],
+      [
+        "hearth",
+        "kitchen",
+        "hearth",
+        0.5,
+        23.5,
+        3,
+        4,
+        5.5,
+        "west",
+        [
+          4.5,
+          25.5
+        ]
+      ],
+      [
+        "prep counter",
+        "kitchen",
+        "counter",
+        14,
+        25.5,
+        5.5,
+        2,
+        2.8,
+        "south",
+        [
+          16.5,
+          24.5
+        ]
+      ],
+      [
+        "pantry chest",
+        "kitchen",
+        "chest",
+        0.5,
+        20,
+        2,
+        2,
+        1.8,
+        "west",
+        [
+          3.5,
+          21
+        ]
+      ],
+      [
+        "water barrel",
+        "kitchen",
+        "barrel",
+        17.5,
+        20,
+        2,
+        2,
+        3,
+        "east",
+        [
+          16.5,
+          21
+        ]
+      ],
+      [
+        "stool",
+        "kitchen",
+        "stool",
+        5.5,
+        22,
+        1.2,
+        1.2,
+        1.5,
+        "none",
+        [
+          7.5,
+          22.5
+        ]
+      ]
+    ],
+    "doorways": [
+      [
+        "front",
+        10,
+        0.25
+      ],
+      [
+        "parents",
+        8.375,
+        18.375
+      ],
+      [
+        "children",
+        11.625,
+        18.375
+      ],
+      [
+        "rear",
+        10,
+        27.75
+      ]
+    ],
+    "cache": [
+      6.5,
+      15
+    ],
+    "sleepCapacity": 5
+  },
+  "foundation": {
+    "schema": 1,
+    "id": "orlane.01.hewitt-cache",
+    "units": "ft",
+    "house": [
+      20,
+      28
+    ],
+    "floorY": 0.4,
+    "foundation": {
+      "type": "shallow sleeper-supported bedroom planks",
+      "basement": false,
+      "terrainY": 0,
+      "subfloor": "localized lined pocket only; remaining floor is prototype blockout",
+      "historicalStatus": "reconstruction; not typical of all medieval ground floors"
+    },
+    "cache": {
+      "room": "parents",
+      "bounds": [
+        6.125,
+        14,
+        6.875,
+        16
+      ],
+      "boardThickness": 0.125,
+      "bottomY": -0.45,
+      "approach": [
+        6.5,
+        16.875
+      ],
+      "initial": {
+        "board": "closed",
+        "discovered": false,
+        "looted": false
+      }
+    },
+    "sources": [
+      "https://historicengland.org.uk/images-books/publications/eehb-insulation-suspended-timber-floors/",
+      "https://htt.herefordshire.gov.uk/herefordshires-past/the-medieval-period/villages/how-were-village-houses-constructed/",
+      "https://intarch.ac.uk/journal/issue47/4/3-1.html"
+    ]
+  }
+}

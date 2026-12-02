@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.AI;
+using Unity.AI.Navigation;
+
+public static class DetailedFarmBuild {
+    [Serializable] public class Part { public string name,kind; public float[] positions,normals,colors,uv;public int[] indices;public int pieces; }
+    [Serializable] public class Door { public string name;public float[] pivot;public float closed,open; }
+    [Serializable] public class Room {public string name;public float[] point;}
+    [Serializable] public class Data {public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    const string Generated="Assets/FarmGenerated";
+    public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
+    static Dictionary<string,Material> mats=new Dictionary<string,Material>();
+    static Vector3 V(float[] a,int i=0)=>new Vector3(a[i],a[i+1],a[i+2]);
+    static Material Mat(string kind){
+        if(mats.TryGetValue(kind,out var m)&&m!=null)return m;
+        var shader=Shader.Find("Orlane/SourceSurface");if(shader==null)throw new Exception("SourceSurface shader missing");
+        string path=Generated+"/mat_"+kind+".mat";m=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(m==null){m=new Material(shader);AssetDatabase.CreateAsset(m,path);}m.shader=shader;
+        float style=kind=="roof"?2:kind=="stone"?3:kind=="cloth"?4:kind=="iron"?5:kind.StartsWith("glass")?6:kind=="straw"?7:kind=="plaster"?8:1;
+        m.SetFloat("_Style",style);m.SetFloat("_Glossiness",kind.StartsWith("glass")?.65f:.12f);m.enableInstancing=true;EditorUtility.SetDirty(m);mats[kind]=m;return m;
+    }
+    static Material Plain(string name,Color c){
+        string path=Generated+"/plain_"+name+".mat";var m=AssetDatabase.LoadAssetAtPath<Material>(path);
+        if(m==null){m=new Material(Shader.Find("Standard"));AssetDatabase.CreateAsset(m,path);}m.color=c;m.SetFloat("_Glossiness",.08f);m.enableInstancing=true;EditorUtility.SetDirty(m);return m;
+    }
+    static GameObject Cube(Transform r,string name,Vector3 pos,Vector3 size,Material mat,bool collision=true){
+        var g=GameObject.CreatePrimitive(PrimitiveType.Cube);g.name=name;g.transform.SetParent(r,false);g.transform.localPosition=pos;g.transform.localScale=size;g.GetComponent<Renderer>().sharedMaterial=mat;
+        if(!collision)UnityEngine.Object.DestroyImmediate(g.GetComponent<Collider>());return g;
+    }
+    static GameObject MakePart(Part p,Transform parent,bool collision){
+        int n=p.positions.Length/3;var vs=new Vector3[n];var ns=new Vector3[n];var cs=new Color[n];var uv=new Vector2[n];
+        for(int i=0;i<n;i++){vs[i]=V(p.positions,i*3);ns[i]=V(p.normals,i*3);cs[i]=new Color(p.colors[i*3],p.colors[i*3+1],p.colors[i*3+2],1);uv[i]=new Vector2(p.uv[i*2],p.uv[i*2+1]);}
+        var mesh=new Mesh{name=p.name};if(n>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+        mesh.vertices=vs;mesh.normals=ns;mesh.colors=cs;mesh.uv=uv;mesh.triangles=p.indices;mesh.RecalculateBounds();
+        string path=Generated+"/"+p.name+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+        if(old==null)AssetDatabase.CreateAsset(mesh,path);else{EditorUtility.CopySerialized(mesh,old);UnityEngine.Object.DestroyImmediate(mesh);mesh=old;}
+        var g=new GameObject(p.name);g.transform.SetParent(parent,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=Mat(p.kind);
+        if(collision)g.AddComponent<MeshCollider>().sharedMesh=mesh;
+        return g;
+    }
+    static Transform Group(Transform r,string n){var g=new GameObject(n);g.transform.SetParent(r,false);return g.transform;}
+    public static void PrepareScene(){
+        mats.Clear();var d=LoadData();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+        var root=new GameObject("Twaine original-source farm").transform;var house=Group(root,"Farmhouse");var roof=Group(house,"House roof cutaway");var interior=Group(house,"Furnished interior");var barn=Group(root,"Barn");
+        var ground=Plain("grass",new Color(.30f,.39f,.22f));var earth=Plain("earth",new Color(.38f,.29f,.19f));var wood=Plain("fence",new Color(.28f,.18f,.09f));var crop=Plain("crop",new Color(.45f,.50f,.20f));
+        Cube(root,"Yard terrain",new Vector3(-5,-.27f,7),new Vector3(58,.5f,44),ground);
+        // Yard dressing is reconstructed, not claimed as original terrain geometry.
+        Cube(root,"Worn approach",new Vector3(3.05f,-.008f,-5.4f),new Vector3(2.1f,.012f,7),earth,false);
+        for(int i=0;i<7;i++)Cube(root,"Barnyard track",new Vector3(-2.2f-i*1.5f,-.007f,1+i*.95f),new Vector3(1.8f,.012f,1.5f),earth,false);
+        for(int i=0;i<9;i++){float x=-1+i*1.7f;Cube(root,"Garden fence post",new Vector3(x,.48f,12.6f),new Vector3(.12f,.96f,.12f),wood);if(i<8)for(int y=0;y<2;y++)Cube(root,"Garden rail",new Vector3(x+.85f,.35f+y*.36f,12.6f),new Vector3(1.7f,.075f,.08f),wood);}
+        for(int row=0;row<5;row++){float z=13.5f+row*1.05f;Cube(root,"Garden bed",new Vector3(3.7f,.04f,z),new Vector3(8.2f,.12f,.65f),earth);for(int i=0;i<14;i++)Cube(root,"Garden plant",new Vector3(-.1f+i*.57f,.20f,z),new Vector3(.19f,.24f,.21f),crop,false);}
+        var pivots=new Dictionary<string,FarmHinge>();var doorObjects=new List<GameObject>();
+        foreach(var door in d.doors){var p=Group(door.name.StartsWith("barn")?barn:house,door.name);p.localPosition=V(door.pivot);var hinge=p.gameObject.AddComponent<FarmHinge>();hinge.closedAngle=door.closed;hinge.openAngle=door.open;pivots[door.name]=hinge;doorObjects.Add(p.gameObject);}
+        foreach(var part in d.parts){
+            FarmHinge hinge=null;foreach(var pair in pivots)if(part.name.StartsWith(pair.Key+"_")){hinge=pair.Value;break;}
+            if(hinge!=null){MakePart(part,hinge.transform,false);continue;}
+            bool isRoof=part.name.StartsWith("house_roof_"),isInterior=part.name.StartsWith("interior_"),isBarn=part.name.StartsWith("barn_");
+            MakePart(part,isRoof?roof:isInterior?interior:isBarn?barn:house,!isRoof);
+        }
+        foreach(var pair in pivots){
+            var h=pair.Value;var bnd=new Bounds();bool first=true;
+            foreach(var mf in h.GetComponentsInChildren<MeshFilter>()){if(first){bnd=mf.sharedMesh.bounds;first=false;}else bnd.Encapsulate(mf.sharedMesh.bounds);}
+            var c=h.gameObject.AddComponent<BoxCollider>();c.center=bnd.center;c.size=Vector3.Max(bnd.size,new Vector3(.04f,.04f,.04f));
+            var ob=h.gameObject.AddComponent<NavMeshObstacle>();ob.center=c.center;ob.size=c.size;ob.carving=true;h.SetOpen(false);h.gameObject.SetActive(false);
+        }
+        Physics.SyncTransforms();
+        var surface=root.gameObject.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;
+        var sources=new List<NavMeshBuildSource>();NavMeshBuilder.CollectSources(root,~0,NavMeshCollectGeometry.PhysicsColliders,0,new List<NavMeshBuildMarkup>(),sources);
+        var settings=NavMesh.GetSettingsByID(0);settings.agentRadius=.19f;settings.agentHeight=1.6f;settings.agentClimb=.26f;settings.overrideVoxelSize=true;settings.voxelSize=.07f;
+        var nav=NavMeshBuilder.BuildNavMeshData(settings,sources,new Bounds(new Vector3(-5,1.5f,7),new Vector3(58,11,44)),Vector3.zero,Quaternion.identity);
+        if(nav==null)throw new Exception("Detailed farm NavMesh missing");
+        string navPath=Generated+"/nav.asset";AssetDatabase.DeleteAsset(navPath);AssetDatabase.CreateAsset(nav,navPath);surface.navMeshData=nav;surface.AddData();
+        foreach(var g in doorObjects)g.SetActive(true);
+        var camera=new GameObject("Farm Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.61f,.73f,.81f);camera.nearClipPlane=.04f;camera.farClipPlane=100;
+        var sun=new GameObject("Late morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.transform.rotation=Quaternion.Euler(42,-42,0);sun.color=new Color(1,.92f,.78f);sun.intensity=1.25f;sun.shadows=LightShadows.Soft;RenderSettings.sun=sun;
+        RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.57f,.63f,.70f);RenderSettings.ambientEquatorColor=new Color(.39f,.39f,.34f);RenderSettings.ambientGroundColor=new Color(.23f,.21f,.18f);
+        var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(1.0f,d.houseFloor+.6f,7.5f);
+        var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
+        var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
+        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
+        if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
+        AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
+    }
+}

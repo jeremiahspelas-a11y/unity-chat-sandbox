@@ -1,0 +1,29 @@
+Shader "Orlane/SourceSurface" {
+ Properties { _Style("Surface style",Float)=1 _Glossiness("Smoothness",Range(0,1))=.12 }
+ SubShader {
+  Tags { "RenderType"="Opaque" } LOD 200 Cull Off
+  CGPROGRAM
+  #pragma surface surf Standard fullforwardshadows vertex:vert
+  #pragma target 3.0
+  struct Input { float3 worldPos; float3 worldNormal; float4 tint; };
+  float _Style,_Glossiness;
+  void vert(inout appdata_full v,out Input o){UNITY_INITIALIZE_OUTPUT(Input,o);o.tint=v.color;}
+  float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
+  float noise(float2 p){float2 i=floor(p),f=frac(p);f=f*f*(3-2*f);return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);}
+  void surf(Input i,inout SurfaceOutputStandard o){
+   float3 n=abs(i.worldNormal),p=i.worldPos;
+   float2 q=n.y>max(n.x,n.z)?p.xz:(n.x>n.z?p.zy:p.xy);
+   float v=1;
+   if(_Style<1.5){float board=floor(q.x*5.5);float seam=smoothstep(.012,.045,frac(q.x*5.5));float grain=noise(float2(q.x*83,q.y*4))+noise(float2(q.x*154,q.y*8));v=(.88+.14*hash(float2(board,0))+.09*(grain-1))*(.67+.33*seam);}
+   else if(_Style<2.5){float row=floor(q.y*4.8);float2 s=float2(q.x*3.1+fmod(row,2)*.5,q.y*4.8);float e=min(frac(s.x),frac(s.y));v=(.76+.24*hash(floor(s)))*(.5+.5*smoothstep(.008,.07,e))*(.86+.20*noise(q*58));}
+   else if(_Style<3.5){float row=floor(q.y*4);float2 s=float2(q.x*2.9+fmod(row,2)*.5,q.y*4);float2 f=frac(s);float e=min(min(f.x,1-f.x),min(f.y,1-f.y));v=lerp(.42,.78+.25*hash(floor(s)),smoothstep(.025,.085,e))*(.84+.25*noise(q*67));}
+   else if(_Style<4.5){v=.86+.10*sin(q.x*180)*sin(q.y*180)+.10*noise(q*23);}
+   else if(_Style<5.5){v=.75+.18*noise(q*80);o.Metallic=.55;}
+   else if(_Style<6.5){v=.66+.18*noise(q*3);o.Emission=i.tint.rgb*.11;}
+   else if(_Style<7.5){v=.64+.36*noise(float2(q.x*105,q.y*9));}
+   else {v=.83+.21*noise(q*21)+.06*noise(q*91);}
+   o.Albedo=max(.002,i.tint.rgb*v);o.Smoothness=_Glossiness;o.Alpha=1;
+  }
+  ENDCG
+ } FallBack "Diffuse"
+}
