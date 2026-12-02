@@ -1,0 +1,46 @@
+name: Preserve verified native CC0 material bundle
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preserve-native-materials.yml']
+permissions:
+  contents: write
+  actions: read
+  statuses: write
+jobs:
+  preserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-cc0-material-package
+          path: bundle
+          run-id: 46812530909
+          github-token: ${{ github.token }}
+      - name: Verify native package and publish only generic CC0 material assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          printf '%s  %s\n' 1b4b9b89b936c0fc48e50b751962fc0ad1e6747fdb776d6f9e57d21b447a26d9 bundle/verified-materials.unitypackage | sha256sum -c -
+          python3 - <<'PY'
+          import json,tarfile
+          j=json.load(open('bundle/native-material-evidence.json'))
+          assert j['nativeImportVerified'] and j['materialsPersisted']==3 and j['textureMapsImported']==9
+          with tarfile.open('bundle/verified-materials.unitypackage','r:gz') as t:
+              paths=[t.extractfile(m).read().decode().strip() for m in t.getmembers() if m.name.endswith('/pathname')]
+              assert all(p=='Assets/WorkshopMaterials' or p.startswith('Assets/WorkshopMaterials/') for p in paths)
+              assert sum(p.endswith('.jpg') for p in paths)==9 and sum(p.endswith('.mat') for p in paths)==3
+          PY
+          TAG=native-cc0-materials-v1
+          gh release create "$TAG" bundle/verified-materials.unitypackage bundle/native-material-evidence.json --repo "$GH_REPO" --target 76c79da97c9871454a75097e5e0fca59f20590b5 --title "Native CC0 materials v1" --notes "Reusable URP materials imported in Unity 6000.3.29f1 from nine CC0 Poly Haven maps. Package SHA-256: 1b4b9b89b936c0fc48e50b751962fc0ad1e6747fdb776d6f9e57d21b447a26d9. No game scenes or private source."
+      - name: Record final package preservation status
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          STATE=failure
+          if [ "$RESULT" = success ]; then STATE=success; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$STATE" -f context=assets/native-material-package -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
