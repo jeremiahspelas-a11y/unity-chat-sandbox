@@ -40,7 +40,7 @@ public static class SandboxBuild {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         var ground = MaterialAsset("Ground", new Color(.20f, .27f, .30f), 0.1f);
         var platform = MaterialAsset("Platform", new Color(.33f, .42f, .46f), 0.15f);
-        var blue = MaterialAsset("Ball", new Color(.1f, .62f, .92f), 0.6f);
+        var blue = MaterialAsset("Ball", new Color(.12f, .82f, .25f), 0.6f);
         var red = MaterialAsset("Projectile", new Color(.92f, .25f, .22f), 0.55f);
         var steel = MaterialAsset("Steel", new Color(.35f, .37f, .40f), 0.75f, 0.9f);
         var rope = MaterialAsset("Rope", new Color(.55f, .45f, .30f), 0.1f);
