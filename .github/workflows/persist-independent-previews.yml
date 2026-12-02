@@ -1,0 +1,61 @@
+name: Persist verified cottage and workshop builds
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/persist-independent-previews.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: independent-preview-storage
+  cancel-in-progress: false
+jobs:
+  persist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: published-previews
+          path: store
+      - name: Confirm original cottage passed all tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/$GITHUB_REPOSITORY/actions/runs/46812420941 --jq '.conclusion' | grep -x success
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-only-cottage
+          run-id: 46812420941
+          github-token: ${{ github.token }}
+          path: cottage
+      - uses: actions/download-artifact@v4
+        with:
+          name: workshop-preview-evidence
+          run-id: 46811640495
+          github-token: ${{ github.token }}
+          path: workshop
+      - name: Persist only verified compiled previews and evidence
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,shutil
+          store=pathlib.Path('store/published')
+          c=pathlib.Path('cottage/artifacts')
+          w=pathlib.Path('workshop')
+          for name,src in [('cottage',c/'webgl'),('native-workshop',w)]:
+              assert (src/'index.html').is_file()
+              dst=store/name
+              if dst.exists(): shutil.rmtree(dst)
+              shutil.copytree(src,dst)
+          e=store/'cottage/evidence';e.mkdir(exist_ok=True)
+          for n in ['exterior','cutaway','interior','door','reset']:
+              shutil.copy2(c/(n+'.png'),e/(n+'.png'))
+          (store/'cottage/build-info.json').write_text(json.dumps({'source_run':46812420941,'source_commit':'39078d2935c2853bc17048a6ca8273ad75e38134','engine':'6000.3.29f1','physicalAndroidVerified':False}))
+          assert json.loads((w/'verification.json').read_text())['http']==200
+          PY
+          git -C store config user.name 'github-actions[bot]'
+          git -C store config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C store add -f published/
+          git -C store diff --cached --quiet || git -C store commit -m 'Preserve tested cottage V2 and workshop [skip ci]'
+          git -C store push origin HEAD:published-previews
