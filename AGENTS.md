@@ -17,3 +17,6 @@ Pinned Unity version: consult ProjectSettings/ProjectVersion.txt.
 Read UNITY_HANDOFF.md, then current results/latest.json and relevant branch state (the handoff can be stale).
 Use existing CI and its verified license handling. Batch changes in atomic commits; avoid duplicate engine builds. Do not expose Unity credentials or private Orlane assets in the public sandbox.
 The current native-wall preview candidate is req-014-native-unity-wall-preview; do not represent the existing farm URL as the new wall preview until its specific route is confirmed.
+
+## Mandatory release checklist — persistent authority
+Open and read GitHub issue #1: https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/issues/1 at the start of each Twaine Farm work session. Treat its acceptance gates as the release contract, preserve its existing requirements, and extend it when new defects/requirements emerge. Post exact test/run/commit evidence and change checklist status only for gates that actually pass. Prioritize the active integration candidate; never cancel a valid queued build just to show more commits. The user requires usable Android previews and evidence, not source-only claims. No new preview link labeled updated until the matching deployment is verified.
