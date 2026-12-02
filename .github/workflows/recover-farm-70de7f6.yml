@@ -1,0 +1,82 @@
+name: Recover verified Unity farm artifact
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-farm-70de7f6.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: unity-sandbox-main
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl-and-logs
+          run-id: 46806887166
+          github-token: ${{ github.token }}
+          path: artifacts
+      - name: Verify immutable artifact identity and passed engine tests
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          a=pathlib.Path('artifacts')
+          b=json.loads((a/'webgl/build-info.json').read_text())
+          assert b['commit']=='70de7f68ebf93e36fd3084b5eafb679894574cd1'
+          assert str(b['run_id'])=='46806887166'
+          r=json.loads(pathlib.Path('results/req-015-native-wall-preview-unblocked.json').read_text())
+          assert r['source_commit']==b['commit']
+          for mode,n in [('editmode',13),('playmode',8)]:
+              assert r['tests'][mode]['passed']==n and r['tests'][mode]['failed']==0
+          m=r['farm_metrics'];assert m['reachableRooms']==5 and m['roofTrianglesCut']>0
+          assert m['hearth']['oldStackCount']==1
+          print('Exact artifact verified; 21 engine tests passed; 5 baked routes; roof cut:',m['roofTrianglesCut'])
+          PY
+      - name: Independently retest farm and its four elevations
+        run: |
+          npm install --prefix "$RUNNER_TEMP/farm-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/farm-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory artifacts/webgl > "$RUNNER_TEMP/farm-server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/farm-browser/node_modules" node evidence/recover-farm-check.cjs http://127.0.0.1:8765/ artifacts/recovery-browser
+      - name: Publish actual rendered evidence alongside playable artifact
+        run: |
+          mkdir -p artifacts/webgl/evidence
+          cp artifacts/recovery-browser/*.png artifacts/recovery-browser/browser-metrics.json artifacts/webgl/evidence/
+          cp results/req-015-native-wall-preview-unblocked.json artifacts/webgl/evidence/original-build-report.json
+          printf '%s\n' 'Farm-only acceptance rechecked; optional wall workshop touch controls were not accepted. This is the original Unity artifact, not a new engine build.' > artifacts/webgl/evidence/recovery.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recovered-farm-browser-evidence
+          path: artifacts/recovery-browser
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: artifacts/webgl
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Confirm public revision
+        run: |
+          for n in $(seq 1 12); do
+            if curl -fsSL "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/build-info.json?recovery=70de7f6-$n" -o /tmp/build.json && python3 -c 'import json; assert json.load(open("/tmp/build.json"))["commit"]=="70de7f68ebf93e36fd3084b5eafb679894574cd1"'; then exit 0; fi
+            sleep 5
+          done
+          exit 1
