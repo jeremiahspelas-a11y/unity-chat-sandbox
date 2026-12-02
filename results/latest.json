@@ -1,6 +1,6 @@
 {
-  "request_id": "req-020-wall-shell-hearth-inspection",
-  "request_source": "requests/req-020-wall-shell-hearth-inspection.json",
+  "request_id": "req-021-single-stairs-west-wall",
+  "request_source": "requests/req-021-single-stairs-west-wall.json",
   "operations": [
     "validate",
     "test",
@@ -9,13 +9,13 @@
   ],
   "status": "success",
   "reason": "",
-  "source_commit": "acd08251849d5f70b18896f5d62c24779a84098e",
+  "source_commit": "6eb68df77eddd40f2d1222595ffadd77ecb1e190",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 16,
-      "passed": 16,
+      "total": 17,
+      "passed": 17,
       "failed": 0,
       "skipped": 0
     },
@@ -34,19 +34,26 @@
     "barnWidth": 14.220000267028809,
     "barnDepth": 8.130000114440918,
     "originalHousePieces": 122,
-    "retainedHousePieces": 74,
+    "retainedHousePieces": 64,
     "originalBarnPieces": 98,
     "windowApertures": 4,
     "furnishingRecords": 15,
     "meshGroups": 30,
-    "vertices": 13971,
-    "triangles": 5972,
-    "sourcePieces": 532,
+    "vertices": 13611,
+    "triangles": 5852,
+    "sourcePieces": 522,
     "hingedDoors": 6,
     "rooms": 5,
     "reachableRooms": 5,
     "renderers": 136,
     "colliders": 62,
+    "accessCleanup": {
+      "legacyFrontStepsRemoved": 4,
+      "legacyRearStepsRemoved": 2,
+      "cornerBoardsRemoved": 4
+    },
+    "entranceStaircases": 2,
+    "entranceTreads": 8,
     "wallShell": {
       "wallPatches": 36,
       "verticesBefore": 1296,
@@ -111,14 +118,14 @@
       "removedPieces": 2
     },
     "roofTrianglesCut": 6,
-    "occlusionVertices": 12897,
+    "occlusionVertices": 12537,
     "materialTextureCount": 13,
     "routes": [
       {
         "name": "common",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 5.886678695678711,
+        "pathMeters": 23.66091537475586,
         "sampledPoint": {
           "x": 3.049999952316284,
           "y": 0.6500000953674316,
@@ -130,7 +137,7 @@
         "name": "parents",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.616147994995117,
+        "pathMeters": 22.294330596923828,
         "sampledPoint": {
           "x": 1.8450000286102295,
           "y": 0.6500000953674316,
@@ -142,7 +149,7 @@
         "name": "children",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 11.344930648803711,
+        "pathMeters": 22.800230026245117,
         "sampledPoint": {
           "x": 4.727499961853027,
           "y": 0.6500000953674316,
@@ -154,7 +161,7 @@
         "name": "hall",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 8.08780288696289,
+        "pathMeters": 21.436389923095703,
         "sampledPoint": {
           "x": 3.049999952316284,
           "y": 0.6500000953674316,
@@ -166,7 +173,7 @@
         "name": "kitchen",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.75516128540039,
+        "pathMeters": 18.947402954101562,
         "sampledPoint": {
           "x": 3.049999952316284,
           "y": 0.6500000953674316,
@@ -203,14 +210,14 @@
       "kitchen-hearth.png"
     ],
     "samples": [
-      2.57,
-      2.57,
-      3.41,
-      2.62,
-      2.58
+      5.44,
+      4.71,
+      4.63,
+      4.64,
+      4.66
     ],
     "errors": [],
-    "startupSeconds": 4.513,
+    "startupSeconds": 3.816,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -221,16 +228,16 @@
       "roomCount": 5,
       "agentOnMesh": true,
       "facadeIndex": -1,
-      "fps": 0.47
+      "fps": 0.48
     },
-    "emulatedFpsMedian": 2.58
+    "emulatedFpsMedian": 4.66
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (17401283 bytes)"
+    "webgl build ok (17386198 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46813447139",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46815870713",
   "artifact": "unity-webgl-and-logs",
   "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
-  "finished_utc": "2026-12-02T05:30:08Z"
+  "finished_utc": "2026-12-02T05:45:55Z"
 }
