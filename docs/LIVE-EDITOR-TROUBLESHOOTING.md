@@ -1,0 +1,3 @@
+# Live Unity Editor troubleshooting
+
+Previous run 46805594260 installed CLI 1.1.0 and declared Pipeline 1.0.1, then failed readiness. Root cause unknown because raw diagnostics were discarded. Registration and batch-mode launch now follow Unity documentation: https://docs.unity.com/en-us/unity-cli/reference/editor-project-commands and https://docs.unity.com/en-us/unity-cli/release-notes/2026/september . The script records classification counts and compiler codes only, tests process liveness, and checks official discovery. It does not expose loopback ports, logs, tokens or passwords. Existing production build is unchanged. Success requires the official command to author a native prefab inside the same running Editor. No claims of success until the run passes.
