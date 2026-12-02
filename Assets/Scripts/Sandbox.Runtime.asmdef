@@ -1,1 +1,7 @@
-{ "name": "Sandbox.Runtime", "references": [], "autoReferenced": true }
+{
+  "name": "Sandbox.Runtime",
+  "references": [
+    "Unity.Cinemachine"
+  ],
+  "autoReferenced": true
+}

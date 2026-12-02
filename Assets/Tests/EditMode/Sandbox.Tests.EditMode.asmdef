@@ -5,7 +5,11 @@
     "Sandbox.Editor",
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
-    "Unity.AI.Navigation"
+    "Unity.AI.Navigation",
+    "Unity.Splines",
+    "Unity.Mathematics",
+    "Unity.Cinemachine",
+    "Unity.PerformanceTesting"
   ],
   "includePlatforms": [
     "Editor"

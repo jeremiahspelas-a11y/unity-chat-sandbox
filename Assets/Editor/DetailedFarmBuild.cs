@@ -50,9 +50,11 @@ public static class DetailedFarmBuild {
         var ground=Plain("grass",new Color(.30f,.39f,.22f));var earth=Plain("earth",new Color(.38f,.29f,.19f));var wood=Plain("fence",new Color(.28f,.18f,.09f));var crop=Plain("crop",new Color(.45f,.50f,.20f));
         Cube(root,"Yard terrain",new Vector3(-5,-.27f,7),new Vector3(58,.5f,44),ground);
         // Yard dressing is reconstructed, not claimed as original terrain geometry.
-        Cube(root,"Worn approach",new Vector3(3.05f,-.008f,-5.4f),new Vector3(2.1f,.012f,7),earth,false);
-        for(int i=0;i<7;i++)Cube(root,"Barnyard track",new Vector3(-2.2f-i*1.5f,-.007f,1+i*.95f),new Vector3(1.8f,.012f,1.5f),earth,false);
-        for(int i=0;i<9;i++){float x=-1+i*1.7f;Cube(root,"Garden fence post",new Vector3(x,.48f,12.6f),new Vector3(.12f,.96f,.12f),wood);if(i<8)for(int y=0;y<2;y++)Cube(root,"Garden rail",new Vector3(x+.85f,.35f+y*.36f,12.6f),new Vector3(1.7f,.075f,.08f),wood);}
+        FarmUnityTools.MakeTrack(root,"House approach",new[]{new Vector3(3.05f,-.001f,-9),new Vector3(3.0f,-.001f,-5.5f),new Vector3(3.05f,-.001f,-1.9f)},2.0f,earth);
+        FarmUnityTools.MakeTrack(root,"Barnyard track",new[]{new Vector3(2.1f,-.001f,-4.3f),new Vector3(-3.2f,-.001f,-2.2f),new Vector3(-8.2f,-.001f,1.7f),new Vector3(-10.4f,-.001f,6.6f)},1.65f,earth);
+        var fence=FarmUnityTools.FenceModule(wood);
+        for(int i=0;i<8;i++){var segment=(GameObject)PrefabUtility.InstantiatePrefab(fence,root);segment.name="Garden fence module "+i;segment.transform.localPosition=new Vector3(-1+i*1.7f,0,12.6f);}
+        Cube(root,"Garden terminal post",new Vector3(12.6f,.48f,12.6f),new Vector3(.12f,.96f,.12f),wood);
         for(int row=0;row<5;row++){float z=13.5f+row*1.05f;Cube(root,"Garden bed",new Vector3(3.7f,.04f,z),new Vector3(8.2f,.12f,.65f),earth);for(int i=0;i<14;i++)Cube(root,"Garden plant",new Vector3(-.1f+i*.57f,.20f,z),new Vector3(.19f,.24f,.21f),crop,false);}
         var pivots=new Dictionary<string,FarmHinge>();var doorObjects=new List<GameObject>();
         foreach(var door in d.doors){var p=Group(door.name.StartsWith("barn")?barn:house,door.name);p.localPosition=V(door.pivot);var hinge=p.gameObject.AddComponent<FarmHinge>();hinge.closedAngle=door.closed;hinge.openAngle=door.open;pivots[door.name]=hinge;doorObjects.Add(p.gameObject);}
@@ -102,7 +104,7 @@ public static class DetailedFarmBuild {
         var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(1.0f,d.houseFloor+.6f,7.5f);
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
-        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
+        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
         RecordMetrics(d,root,lab);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);

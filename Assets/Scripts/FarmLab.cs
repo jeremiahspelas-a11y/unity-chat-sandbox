@@ -1,9 +1,11 @@
 using UnityEngine;
+using Unity.Cinemachine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using System.Runtime.InteropServices;
 
 public sealed class FarmLab : MonoBehaviour {
+    public CinemachineCamera inspectionCamera;
     public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
     bool firstPerson,closed=true,dragging,wide; float yaw=35,pitch=55,distance=15,lastPinch; Vector2 start;
     string message="Tap ground to walk; doors start closed";
@@ -36,8 +38,14 @@ public sealed class FarmLab : MonoBehaviour {
     }
     void Place(){
         var cam=Camera.main;if(cam==null)return;
-        if(firstPerson){cam.transform.position=agent.transform.position+Vector3.up*1.62f;cam.transform.rotation=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);cam.fieldOfView=65;}
-        else{cam.transform.position=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);cam.transform.LookAt(target);cam.fieldOfView=Screen.height>Screen.width?65:50;}
+        Vector3 pos;Quaternion rot;float fov;
+        if(firstPerson){pos=agent.transform.position+Vector3.up*1.62f;rot=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);fov=65;}
+        else{pos=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);rot=Quaternion.LookRotation(target-pos,Vector3.up);fov=Screen.height>Screen.width?65:50;}
+        if(inspectionCamera!=null){
+            inspectionCamera.transform.SetPositionAndRotation(pos,rot);
+            var lens=inspectionCamera.Lens;lens.FieldOfView=fov;inspectionCamera.Lens=lens;
+            // CinemachineBrain owns the real output camera. Legacy scene has a fallback.
+        }else{cam.transform.SetPositionAndRotation(pos,rot);cam.fieldOfView=fov;}
     }
     void SetDoor(GameObject d,bool open){var hinge=d.GetComponent<FarmHinge>();if(hinge!=null)hinge.SetOpen(open);else d.SetActive(!open);}
     void Update(){

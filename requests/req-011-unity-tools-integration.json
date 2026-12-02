@@ -1,0 +1,10 @@
+{
+  "id": "req-011-unity-tools-integration",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Real ProBuilder prefab mesh generation, two spline-generated roads, Cinemachine-driven inspection camera and performance package benchmark; preserve previous navigation corrections."
+}

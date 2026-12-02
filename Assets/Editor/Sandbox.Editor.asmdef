@@ -2,7 +2,11 @@
   "name": "Sandbox.Editor",
   "references": [
     "Sandbox.Runtime",
-    "Unity.AI.Navigation"
+    "Unity.AI.Navigation",
+    "Unity.ProBuilder",
+    "Unity.Splines",
+    "Unity.Mathematics",
+    "Unity.Cinemachine"
   ],
   "includePlatforms": [
     "Editor"

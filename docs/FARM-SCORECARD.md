@@ -35,3 +35,7 @@ Metrics are persisted under results/<request-id>.json and results/latest.json. S
 ## Revision 010 — submitted repair
 
 Pin Unity/Playwright job to ubuntu-24.04; add physical timber access ramps to original elevated door thresholds; refine NavMesh voxels; use clear room approach points; delay door obstacles until after baked route diagnostics; record sampled positions and path status. Preserve original source mesh counts and visual browser gate. No claim of improved navigation or deployment until actual results return.
+
+## Revision 011 — functional Unity package integration (candidate)
+
+Audit: AI Navigation and Test Framework were genuinely used. Six other packages were registered but lacked feature integration. This revision replaces primitive fence construction with reusable ProBuilder-generated mesh prefab assets (8 segments, 24 mesh instances sharing 3 assets), replaces disconnected road slabs with 2 editable Unity Spline paths and continuous strip meshes, routes the inspection camera through CinemachineCamera + CinemachineBrain, and measures actual spline sampling cost through Unity Performance Testing. Tests require generated objects, mesh reuse, colliders and camera components. The browser suite still verifies control interaction. Behavior and Animation Rigging remain installed-only until a credible rigged NPC and behavior graph are implemented. URP, glTFast, Addressables, Input System, Terrain Tools and third-party assets not yet integrated. No claim of execution or rendered quality before results. Original house mesh import preserved.
