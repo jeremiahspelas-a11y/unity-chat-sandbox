@@ -1,0 +1,5 @@
+{
+  "id": "req-024-native-audio-webgl",
+  "operations": ["validate", "test", "build", "publish"],
+  "note": "req-023 passed Unity (EditMode 27/27, PlayMode 10/10, build) but the farm browser gate rejected audio decode console errors. WebGL clips now PCM; local farm gate passed with 0 errors."
+}
