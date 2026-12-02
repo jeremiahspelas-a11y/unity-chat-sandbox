@@ -14,3 +14,8 @@
 /Assets/*.mat.meta
 /[Bb]uild*/
 /artifacts/
+
+# Local pinned Unity skill checkout and discovery links
+/.unity-skills-upstream/
+/.agents/skills/
+/.claude/skills/
