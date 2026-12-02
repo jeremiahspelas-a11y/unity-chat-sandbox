@@ -118,6 +118,7 @@ public static class DetailedFarmBuild {
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,FarmTerrainTools.Ground(terrain,3.05f,-3.2f),-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
         var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.lighting=FarmAssetLibrary.Lighting(root,sun,hearth,camera,d.site.props);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
+        FarmInspectionViews.Configure(lab,d,terrain);
         RecordMetrics(d,root,lab,terrain);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);

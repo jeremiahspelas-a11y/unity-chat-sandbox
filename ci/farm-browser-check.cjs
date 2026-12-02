@@ -37,6 +37,15 @@ const path=require('path');
   result.checks.farmWide=true;await shot('04-farm-wide.png');
   for(let i=0;i<5;i++){await page.waitForTimeout(1100);result.samples.push((await state()).fps);}
   result.emulatedFpsMedian=result.samples.slice().sort((a,b)=>a-b)[2];
+  // Capture actual historical inspection angles, rather than relying on unrelated reference art.
+  const canvas=await page.locator('#unity-canvas').boundingBox();
+  const viewCount=29; // 5 exterior/roof + 20 room directions + underside + 3 farm views
+  for(let i=0;i<viewCount;i++){
+    await page.touchscreen.tap(canvas.x+(w-154)*scale,canvas.y+138*scale);
+    await page.waitForFunction(n=>window.__orlaneFarmState?.auditIndex===n,i,{timeout:12000});
+    await shot('audit-'+String(i+1).padStart(2,'0')+'.png');
+  }
+  result.checks.historicalInspectionCoverage=result.screenshots.filter(n=>n.startsWith('audit-')).length===viewCount;
   result.passed=Object.values(result.checks).every(Boolean)&&result.errors.length===0;
  }catch(e){result.errors.push(String(e));}
  finally{if(browser)await browser.close();fs.writeFileSync(path.join(out,'browser-metrics.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}

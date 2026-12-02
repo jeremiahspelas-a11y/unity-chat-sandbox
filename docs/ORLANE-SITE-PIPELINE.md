@@ -10,3 +10,7 @@ This is a candidate based on revision 013, not the deployed farm. Production rem
 6. Publish only passed production builds. Preserve reports and screenshots. The new release gate deliberately does not allow a 0/5 reachable candidate to deploy even if compilation passes.
 
 Scope: source-specific house/barn mesh adapters, specific test counts, camera and terrain extents remain farm-specific. This does NOT yet implement another building or full Orlane loader. The generic recipe contract is used by the current candidate, with tests that optional farm systems can be absent and source dimensions and furniture edits automatically propagate. No source map or copyrighted adventure text copied beyond the previously authorized geometry records.
+
+## Historical inspection layer
+
+See [TWAINE-HISTORICAL-AUDIT.md](TWAINE-HISTORICAL-AUDIT.md). The farm candidate adds a 29-angle actual camera sweep through the exterior, five rooms (four directions), roof underside, barn and yard. The browser gate checks each view state and captures images, not historical authenticity. The historical profile is provisional; the first source inspection records defects rather than assuming visual correctness.

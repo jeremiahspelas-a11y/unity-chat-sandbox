@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "site": "orlane.01.twaine",
+  "historicalProfile": {
+    "period": "circa 1450–1520 design analogue, subject to source/module and owner approval",
+    "region": "temperate northwestern European vernacular analogues",
+    "household": "rural farming household; five planned sleeping places, relative prosperity uncertain",
+    "priority": "N1 and existing Orlane layout take precedence; record fantasy departures rather than rewriting canon",
+    "referenceCaveat": "Bayleaf is a prosperous yeoman hall-house with furnishings interpreted circa 1540, not a direct template for a smaller farmhouse."
+  },
+  "sources": [
+    {
+      "id": "hearth",
+      "url": "https://historicengland.org.uk/advice/your-home/improvement/open-fires-chimneys-and-flues/",
+      "use": "Open hearth, smoke bay, hood and late medieval chimney development"
+    },
+    {
+      "id": "bayleaf",
+      "url": "https://www.wealddown.co.uk/buildings/bayleaf-farmstead-chiddingstone/",
+      "use": "Timber roof and bracing, shutters, furnishings, privy, storage and farmstead organization"
+    },
+    {
+      "id": "hangleton",
+      "url": "https://www.wealddown.co.uk/buildings/medieval-building-hangleton/",
+      "use": "Archaeological reconstruction of smaller rural dwelling; contrast with prosperous farmstead"
+    },
+    {
+      "id": "furnishings",
+      "url": "https://www.wealddown.co.uk/discover/domestic-life/furniture-furnishings/",
+      "use": "Museum replica furniture and bedding"
+    }
+  ],
+  "checks": [
+    {
+      "id": "01",
+      "area": "North elevation",
+      "criteria": "Roof, porch, threshold, jambs, shutters and wall finish",
+      "status": "partial",
+      "evidence": "Original silhouette, entrance and aperture geometry present; structural and period finish review needed."
+    },
+    {
+      "id": "02",
+      "area": "East elevation",
+      "criteria": "Wall construction, posts, braces, sill, openings",
+      "status": "unverified",
+      "evidence": "Solid-wall appearance; no verified continuous load path."
+    },
+    {
+      "id": "03",
+      "area": "South elevation",
+      "criteria": "Rear entrance, rain runoff, chimney and foundation",
+      "status": "partial",
+      "evidence": "Rear opening modeled; runoff and chimney alignment unverified."
+    },
+    {
+      "id": "04",
+      "area": "West elevation",
+      "criteria": "Weathering, foundations, glazing, joinery",
+      "status": "partial",
+      "evidence": "Source geometry retained; glazing type and local materials need review."
+    },
+    {
+      "id": "05",
+      "area": "Roof and attic",
+      "criteria": "Ridge, hips, rafters, tie beams, purlins, smoke escape",
+      "status": "defect",
+      "evidence": "Roof skin and porch rafters exist; main roof structural system not established."
+    },
+    {
+      "id": "06",
+      "area": "Common room",
+      "criteria": "Table, benches, vessels, light, floor, ceiling",
+      "status": "partial",
+      "evidence": "Five furnishing records; domestic objects and structural overhead details incomplete."
+    },
+    {
+      "id": "07",
+      "area": "Parents chamber",
+      "criteria": "Bed construction, textiles, chest, privacy, storage",
+      "status": "partial",
+      "evidence": "Bed and chest present; textiles and period joinery require reference review."
+    },
+    {
+      "id": "08",
+      "area": "Children chamber",
+      "criteria": "Sleeping capacity, bed type, privacy, clearance",
+      "status": "partial",
+      "evidence": "Bunk and single bed modeled; modern-looking bunk form needs comparison to period shared/truckle beds."
+    },
+    {
+      "id": "09",
+      "area": "Hall",
+      "criteria": "Partition support, door hinges, latches and clearances",
+      "status": "partial",
+      "evidence": "Door leaves and real apertures present; period hardware and passage lighting unverified."
+    },
+    {
+      "id": "10",
+      "area": "Kitchen",
+      "criteria": "Hearth, smoke path, cookware, prep, food storage, water",
+      "status": "defect",
+      "evidence": "Hearth and barrel present; no demonstrated connected smoke path, cooking vessels or fuel supply."
+    },
+    {
+      "id": "11",
+      "area": "Barn and farmyard",
+      "criteria": "Roof frame, doors, stalls, fodder, tools, manure and drainage",
+      "status": "partial",
+      "evidence": "Reconstructed stalls and hay; actual agricultural workflow and storage unverified."
+    },
+    {
+      "id": "12",
+      "area": "Site services",
+      "criteria": "Water source, privy, waste, fuel, orchard, garden and access",
+      "status": "defect",
+      "evidence": "Vegetable rows planned; water source, sanitation and waste arrangements missing or unverified."
+    },
+    {
+      "id": "13",
+      "area": "Night interior",
+      "criteria": "Real light sources, shadow, smoke and plausible illumination",
+      "status": "unverified",
+      "evidence": "Night lighting and imported lantern candidate not yet compiled; asset historical suitability not established."
+    },
+    {
+      "id": "14",
+      "area": "Daily life",
+      "criteria": "Cook, eat, sleep, wash, fetch water, tend animals, repair and store",
+      "status": "unverified",
+      "evidence": "15 furnishing records do not establish all household functions."
+    }
+  ]
+}
