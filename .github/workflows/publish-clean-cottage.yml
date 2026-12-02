@@ -1,0 +1,87 @@
+name: Publish isolated Unity-only cottage artifact
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-clean-cottage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: unity-sandbox-main
+  cancel-in-progress: false
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select last verified farm artifact without rebuilding it
+        id: root
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh api repos/${GITHUB_REPOSITORY}/actions/runs/46811155169 --jq .conclusion)" = success ]; then
+            echo 'run=46806887166' >> "$GITHUB_OUTPUT"
+          else
+            echo 'run=46799896413' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl-and-logs
+          run-id: ${{ steps.root.outputs.run }}
+          github-token: ${{ github.token }}
+          path: root-build
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-only-cottage
+          run-id: 46808152734
+          github-token: ${{ github.token }}
+          path: cottage-build
+      - name: Assemble distinct Unity preview without changing farm executable
+        run: |
+          test -s root-build/webgl/index.html
+          test -s cottage-build/artifacts/webgl/index.html
+          test -s cottage-build/UnityOnly/Assets/CottageStudioGenerated/Cottage.prefab
+          mkdir -p root-build/webgl/cottage
+          cp -a cottage-build/artifacts/webgl/. root-build/webgl/cottage/
+          printf '%s\n' '{"source_commit":"943adc717fdd89032240983d8060818d8eba0bc1","source_run":46808152734,"engine":"6000.3.29f1","native_mesh_count":88,"original_browser_controls":"failed timeout; retested separately"}' > root-build/webgl/cottage/build-info.json
+      - name: Verify actual Unity startup and capture front and interior evidence
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cottage-browser" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/cottage-browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory root-build/webgl > /tmp/cottage-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/cottage-browser/node_modules" node evidence/cottage-recovery.cjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: root-build/webgl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cottage-recovery-evidence
+          path: root-build/webgl/cottage/evidence/
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Check public cottage route and immutable build identity
+        run: |
+          url=https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/cottage/
+          for n in $(seq 1 12); do
+            if curl -fsSL "${url}build-info.json?check=$n" -o /tmp/cottage.json && python3 -c 'import json; assert json.load(open("/tmp/cottage.json"))["source_run"]==46808152734' && curl -fsSL "${url}index.html" -o /tmp/cottage.html && grep -q 'unity-canvas' /tmp/cottage.html; then
+              echo "Published: $url"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
