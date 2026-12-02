@@ -1,0 +1,92 @@
+{
+  "request_id": "req-009-farm-scorecard",
+  "request_source": "requests/req-009-farm-scorecard.json",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "status": "failure",
+  "reason": "",
+  "source_commit": "d2f88014791ddc9d368eb376b41c4fab7e333031",
+  "engine_version": "6000.3.29f1",
+  "execution_backend": "GitHub-hosted ubuntu-latest runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
+  "tests": {
+    "editmode": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playmode": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "farm_metrics": {
+    "sourceCommit": "08b3249280c7f3f995dab68b1571e24dab0c4deb",
+    "sourceBlob": "0c768b884d85b1e0a3ac896d992ad93620ae811a",
+    "houseWidth": 6.099999904632568,
+    "houseDepth": 8.329999923706055,
+    "barnWidth": 14.220000267028809,
+    "barnDepth": 8.130000114440918,
+    "originalHousePieces": 122,
+    "retainedHousePieces": 116,
+    "originalBarnPieces": 98,
+    "windowApertures": 4,
+    "furnishingRecords": 15,
+    "meshGroups": 25,
+    "vertices": 12627,
+    "triangles": 5528,
+    "sourcePieces": 483,
+    "hingedDoors": 6,
+    "rooms": 5,
+    "reachableRooms": 0,
+    "renderers": 134,
+    "colliders": 52,
+    "routes": [
+      {
+        "name": "common",
+        "sampled": true,
+        "reachable": false,
+        "pathMeters": 0.0
+      },
+      {
+        "name": "parents",
+        "sampled": true,
+        "reachable": false,
+        "pathMeters": 0.0
+      },
+      {
+        "name": "children",
+        "sampled": true,
+        "reachable": false,
+        "pathMeters": 0.0
+      },
+      {
+        "name": "hall",
+        "sampled": true,
+        "reachable": false,
+        "pathMeters": 0.0
+      },
+      {
+        "name": "kitchen",
+        "sampled": true,
+        "reachable": false,
+        "pathMeters": 0.0
+      }
+    ]
+  },
+  "browser_metrics": null,
+  "notes": [
+    "licence acquired (ULF 2425 bytes)",
+    "webgl build ok (15002068 bytes)"
+  ],
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46785764261",
+  "artifact": "unity-webgl-and-logs",
+  "playable_url": null,
+  "finished_utc": "2026-12-02T01:33:16Z"
+}
