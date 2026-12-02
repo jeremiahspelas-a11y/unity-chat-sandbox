@@ -392,7 +392,12 @@ public static class FarmProductionPass {
         AssetDatabase.ImportAsset(path);
         var ai = (AudioImporter)AssetImporter.GetAtPath(path);
         var st = ai.defaultSampleSettings; st.loadType = AudioClipLoadType.CompressedInMemory; st.compressionFormat = AudioCompressionFormat.Vorbis; st.quality = .5f;
-        ai.defaultSampleSettings = st; ai.loadInBackground = true; ai.SaveAndReimport();
+        ai.defaultSampleSettings = st; ai.loadInBackground = true;
+        // WebGL: PCM decodes in every browser. Compressed clips failed in Chromium builds without proprietary codecs
+        // ("Unable to decode audio data" / "Loading FSB failed" in the farm browser gate, run 46919165722).
+        var web = st; web.compressionFormat = AudioCompressionFormat.PCM; web.loadType = AudioClipLoadType.DecompressOnLoad;
+        ai.SetOverrideSampleSettings("WebGL", web);
+        ai.SaveAndReimport();
         return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
     }
 
