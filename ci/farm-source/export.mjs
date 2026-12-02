@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {normalizeFacade} from './uniform-facade.mjs';
+import {orientRoofGeometry,isRoofUnderside} from './roof-orientation.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildOriginalGeometry} from './original-generator.mjs';
 import {buildEditableHouse} from './editable-shell.mjs';
@@ -21,6 +22,7 @@ edit.groups.stone=edit.groups.stone.filter(g=>!oldStacks.has(g));
 const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
 const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
+const roofOrientation={topTriangles:0,undersideTriangles:0,topCorrections:0,undersideCorrections:0};
 const groups=new Map(), doors=[], round=n=>Math.round(n*100000)/100000;
 function add(g,kind,key,mat=null,transform=null,shift=origin){
  if(!g.attributes.position)throw Error('Missing positions '+key);
@@ -42,7 +44,13 @@ function add(g,kind,key,mat=null,transform=null,shift=origin){
 function groupGeometry(model,scope,cuttable){
  for(const [kind,gs] of Object.entries(model.groups))for(const g of gs){g.computeBoundingBox();const cut=cuttable&&(kind==='roof'||(kind==='wall'&&g.boundingBox.min.y>model.floorY+2.05));
   const material=scope==='house'&&kind==='wall'&&facade.patches.has(g)?'limewash':kind;
-  add(g,material,scope+'_'+(cut?'roof_':'body_')+material);
+  let geometry=g;
+  if(kind==='roof'||(kind==='wall'&&isRoofUnderside(g,model))){
+   const top=kind==='roof',fixed=orientRoofGeometry(g,top?1:-1);geometry=fixed.geometry;
+   roofOrientation[top?'topTriangles':'undersideTriangles']+=fixed.triangles;
+   roofOrientation[top?'topCorrections':'undersideCorrections']+=fixed.corrected;
+  }
+  add(geometry,material,scope+'_'+(cut?'roof_':'body_')+material);
  }
 }
 function kindFor(mesh){
@@ -109,7 +117,7 @@ for(const side of [-1,1]){
 const roomTargets={common:[10,7.5],parents:[6,13.5],children:[15.5,13.5],hall:[10,15],kitchen:[10,24]};
 const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>{const p=roomTargets[id]||[(x+xx)/2,(z+zz)/2];return {name:id,point:[p[0]*h.w/20,base.floorY-origin.y+.05,p[1]*h.d/28].map(round)};});
 const hearthGeometry={x:round((hearth.bounds[0]+hearth.bounds[2])/2-origin.x),z:round((hearth.bounds[1]+hearth.bounds[3])/2-origin.z),width:round(hearth.bounds[2]-hearth.bounds[0]),depth:round(hearth.bounds[3]-hearth.bounds[1]),floor:round(base.floorY-origin.y+.035),height:round(hearth.height),oldStackCount:stacks.length,removedPieces:oldStacks.size};
-const result={hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+const result={roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

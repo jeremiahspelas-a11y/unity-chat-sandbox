@@ -104,6 +104,13 @@ jobs:
           SERVER=$!
           trap 'kill "$SERVER" 2>/dev/null || true' EXIT
           NODE_PATH="$RUNNER_TEMP/farm-browser/node_modules" node ci/farm-browser-check.cjs http://127.0.0.1:8765/ artifacts/browser
+      - name: Include exact-revision rendered evidence in farm preview
+        if: success() && needs.plan.outputs.publish == 'true'
+        run: |
+          mkdir -p artifacts/webgl/evidence
+          cp artifacts/browser/*.png artifacts/browser/browser-metrics.json artifacts/webgl/evidence/
+          cp artifacts/farm-metrics.json artifacts/webgl/evidence/
+          cp artifacts/material-provenance.json artifacts/webgl/evidence/
       - uses: actions/upload-artifact@v4
         if: always()
         with:

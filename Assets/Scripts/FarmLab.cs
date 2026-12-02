@@ -40,7 +40,17 @@ public sealed class FarmLab : MonoBehaviour {
     void Place(){
         var cam=Camera.main;if(cam==null)return;
         Vector3 pos;Quaternion rot;float fov;
-        if(facadeIndex>=0){var dirs=new[]{Vector3.back,Vector3.right,Vector3.forward,Vector3.left};pos=new Vector3(3.05f,2.0f,4.165f)+dirs[facadeIndex]*9.5f;rot=Quaternion.LookRotation(new Vector3(3.05f,1.9f,4.165f)-pos);fov=55;}
+        if(facadeIndex>=0){
+            var dirs=new[]{Vector3.back,Vector3.right,Vector3.forward,Vector3.left};
+            fov=50;float aspect=Screen.width/(float)Mathf.Max(1,Screen.height);
+            float halfWidth=facadeIndex%2==0?4.15f:5.6f;
+            float halfV=Mathf.Tan(fov*.5f*Mathf.Deg2Rad);
+            float hud=Mathf.Min(.47f,160f*Scale/Screen.height);
+            float dist=Mathf.Max(halfWidth/(halfV*Mathf.Max(.25f,aspect)*.88f),3.2f/(halfV*(1-hud)*.86f))+4.3f;
+            float lift=dist*halfV*hud;
+            var aim=new Vector3(3.05f,3.0f+lift,4.165f);
+            pos=aim+dirs[facadeIndex]*dist;rot=Quaternion.LookRotation(aim-pos);
+        }
         else if(firstPerson){pos=agent.transform.position+Vector3.up*1.62f;rot=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);fov=65;}
         else{pos=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);rot=Quaternion.LookRotation(target-pos,Vector3.up);fov=Screen.height>Screen.width?65:50;}
         if(inspectionCamera!=null){

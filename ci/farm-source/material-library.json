@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "license": "CC0",
+  "provider": "ambientCG",
+  "resolution": "1K-JPG",
+  "materials": [
+    {
+      "id": "Plaster001",
+      "roles": [
+        "limewash",
+        "plaster"
+      ],
+      "note": "White matte finish analogue; not historical provenance."
+    },
+    {
+      "id": "Planks009",
+      "roles": [
+        "wood",
+        "wall",
+        "windowtrim",
+        "shutters"
+      ],
+      "note": "Weathered timber boards; source vertex tint retained for painted trim."
+    },
+    {
+      "id": "Bricks087",
+      "roles": [
+        "stone"
+      ],
+      "note": "Old stone masonry visual analogue; not proof of local quarry."
+    }
+  ]
+}

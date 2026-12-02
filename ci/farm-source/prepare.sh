@@ -16,4 +16,9 @@ if [ ! -f "$SRC/node_modules/three/package.json" ]; then
  fetch https://registry.npmjs.org/three/-/three-0.170.0.tgz "$CACHE/three.tgz"
  tar -xzf "$CACHE/three.tgz" --strip-components=1 -C "$SRC/node_modules/three"
 fi
+node "$SRC/roof-orientation.test.mjs"
 node "$SRC/export.mjs" "$ROOT/Assets/FarmGenerated/source.json"
+
+python3 "$SRC/fetch-materials.py" "$ROOT/Assets/FarmGenerated/ImportedPBR" "$CACHE/pbr"
+mkdir -p "$ROOT/artifacts"
+cp "$ROOT/Assets/FarmGenerated/ImportedPBR/material-provenance.json" "$ROOT/artifacts/material-provenance.json"

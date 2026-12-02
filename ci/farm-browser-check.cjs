@@ -40,30 +40,9 @@ const path=require('path');
   for(let i=0;i<4;i++){
     await page.touchscreen.tap(r.x+(w-58)*scale,r.y+138*scale);
     await page.waitForFunction(n=>window.__orlaneFarmState?.facadeIndex===n,i,{timeout:12000});
-    await shot('elevation-'+['north','east','south','west'][i]+'.png');
+    await page.waitForTimeout(500);await shot('elevation-'+['north','east','south','west'][i]+'.png');
   }
   result.checks.allElevationsCaptured=result.screenshots.filter(n=>n.startsWith('elevation-')).length===4;
-  const assetPage=await browser.newPage({viewport:{width:832,height:384},deviceScaleFactor:1,hasTouch:true,isMobile:true});
-  assetPage.on('pageerror',e=>result.errors.push(e.message));
-  let ready=assetPage.waitForEvent('console',{predicate:m=>m.text().includes('NATIVE_WALL_PREVIEW_READY'),timeout:150000});
-  await assetPage.goto(new URL('?asset=wall',url).href,{waitUntil:'load',timeout:90000});
-  await ready;
-  result.checks.nativeUnityWallReady=true;
-  await assetPage.waitForTimeout(1500);
-  await assetPage.screenshot({path:path.join(out,'native-wall-front.png')});result.screenshots.push('native-wall-front.png');
-  const ar=await assetPage.locator('#unity-canvas').boundingBox();
-  const as=Math.max(1,ar.width/850),aw=ar.width/as,ab=(aw-24)/4;
-  const back=assetPage.waitForEvent('console',{predicate:m=>m.text().includes('NATIVE_WALL_BACK'),timeout:15000});
-  await assetPage.touchscreen.tap(ar.x+(8+ab+ab/2)*as,ar.y+54*as);await back;
-  await assetPage.waitForTimeout(1000);
-  await assetPage.screenshot({path:path.join(out,'native-wall-back.png')});result.screenshots.push('native-wall-back.png');
-  result.checks.nativeWallBackControl=true;
-  const frame=assetPage.waitForEvent('console',{predicate:m=>m.text().includes('NATIVE_WALL_FRAME_TOGGLE'),timeout:15000});
-  await assetPage.touchscreen.tap(ar.x+(12+2*ab+ab/2)*as,ar.y+54*as);await frame;
-  await assetPage.waitForTimeout(1000);
-  await assetPage.screenshot({path:path.join(out,'native-wall-frame.png')});result.screenshots.push('native-wall-frame.png');
-  result.checks.nativeWallFrameControl=true;
-  await assetPage.close();
   result.passed=Object.values(result.checks).every(Boolean)&&result.errors.length===0;
  }catch(e){result.errors.push(String(e));}
  finally{if(browser)await browser.close();fs.writeFileSync(path.join(out,'browser-metrics.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}

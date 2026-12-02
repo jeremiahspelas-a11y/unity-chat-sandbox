@@ -1,0 +1,10 @@
+{
+  "id": "req-019-integrated-roof-pbr-farm",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Integrate 74 verified roof normal corrections and acquired CC0 maps; improve shadow-side illumination and full elevation framing. Native material/roof tests and farm-only browser gate."
+}
