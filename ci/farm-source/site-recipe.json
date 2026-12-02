@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "siteId": "orlane.01.twaine",
+  "units": "m",
+  "tracks": [
+    {
+      "id": "House approach",
+      "width": 2,
+      "knots": [
+        [
+          3.05,
+          0,
+          -9
+        ],
+        [
+          3,
+          0,
+          -5.5
+        ],
+        [
+          3.05,
+          0,
+          -1.9
+        ]
+      ]
+    },
+    {
+      "id": "Barnyard track",
+      "width": 1.65,
+      "knots": [
+        [
+          2.1,
+          0,
+          -4.3
+        ],
+        [
+          -3.2,
+          0,
+          -2.2
+        ],
+        [
+          -8.2,
+          0,
+          1.7
+        ],
+        [
+          -10.4,
+          0,
+          6.6
+        ]
+      ]
+    }
+  ],
+  "fences": [
+    {
+      "id": "Garden fence",
+      "start": [
+        -1,
+        0,
+        12.6
+      ],
+      "end": [
+        12.6,
+        0,
+        12.6
+      ],
+      "segments": 8
+    }
+  ],
+  "gardens": [
+    {
+      "id": "Vegetable garden",
+      "centerX": 3.7,
+      "firstZ": 13.5,
+      "rows": 5,
+      "rowSpacing": 1.05,
+      "bedWidth": 8.2,
+      "bedDepth": 0.65,
+      "plantsPerRow": 14
+    }
+  ],
+  "props": [
+    {
+      "id": "Dining table lantern",
+      "asset": "lantern",
+      "anchor": "dining table",
+      "height": 0.29
+    },
+    {
+      "id": "Kitchen counter lantern",
+      "asset": "lantern",
+      "anchor": "prep counter",
+      "height": 0.3
+    }
+  ],
+  "roomTargets": {
+    "common": [
+      10,
+      7.5
+    ],
+    "parents": [
+      6,
+      13.5
+    ],
+    "children": [
+      15.5,
+      13.5
+    ],
+    "hall": [
+      10,
+      15
+    ],
+    "kitchen": [
+      10,
+      24
+    ]
+  },
+  "budgets": {
+    "maxSourceTriangles": 12000,
+    "maxBuildBytes": 22000000,
+    "minimumReachableRoomFraction": 1,
+    "requireBrowser": true
+  }
+}

@@ -54,14 +54,14 @@ public static class FarmTerrainTools {
         }
         var mesh=new Mesh{name=low?"Crop LOD1":"Crop LOD0"};mesh.SetVertices(vs);mesh.SetTriangles(ts,0);mesh.SetColors(cs);mesh.RecalculateNormals();mesh.RecalculateBounds();return mesh;
     }
-    public static void PlantGarden(Transform parent,Terrain terrain,Material earth,Material crop){
+    public static void PlantGarden(Transform parent,Terrain terrain,Material earth,Material crop,OrlaneSiteRecipe.Garden spec){
         var detailed=Save(CropMesh(false),"FarmCropLOD0");var coarse=Save(CropMesh(true),"FarmCropLOD1");
-        var root=new GameObject("LOD vegetable garden").transform;root.SetParent(parent,false);
-        for(int row=0;row<5;row++){
-            float z=13.5f+row*1.05f;var bed=GameObject.CreatePrimitive(PrimitiveType.Cube);bed.name="Raised garden bed";bed.transform.SetParent(root,false);
-            bed.transform.position=new Vector3(3.7f,Ground(terrain,3.7f,z)+.045f,z);bed.transform.localScale=new Vector3(8.2f,.12f,.65f);bed.GetComponent<Renderer>().sharedMaterial=earth;
-            for(int i=0;i<14;i++){
-                float x=-.1f+i*.57f;var p=new GameObject("Crop "+row+"-"+i);p.transform.SetParent(root,false);p.transform.position=new Vector3(x,Ground(terrain,3.7f,z)+.108f,z);p.transform.localRotation=Quaternion.Euler(0,(i*79+row*17)%360,0);
+        var root=new GameObject(spec.id).transform;root.SetParent(parent,false);
+        for(int row=0;row<spec.rows;row++){
+            float z=spec.firstZ+row*spec.rowSpacing;var bed=GameObject.CreatePrimitive(PrimitiveType.Cube);bed.name="Raised garden bed";bed.transform.SetParent(root,false);
+            bed.transform.position=new Vector3(spec.centerX,Ground(terrain,spec.centerX,z)+.045f,z);bed.transform.localScale=new Vector3(spec.bedWidth,.12f,spec.bedDepth);bed.GetComponent<Renderer>().sharedMaterial=earth;
+            for(int i=0;i<spec.plantsPerRow;i++){
+                float x=spec.centerX-spec.bedWidth*.5f+spec.bedWidth*(i+.5f)/spec.plantsPerRow;var p=new GameObject("Crop "+row+"-"+i);p.transform.SetParent(root,false);p.transform.position=new Vector3(x,Ground(terrain,spec.centerX,z)+.108f,z);p.transform.localRotation=Quaternion.Euler(0,(i*79+row*17)%360,0);
                 var rs=new Renderer[2];for(int j=0;j<2;j++){var g=new GameObject("LOD"+j);g.transform.SetParent(p.transform,false);g.AddComponent<MeshFilter>().sharedMesh=j==0?detailed:coarse;rs[j]=g.AddComponent<MeshRenderer>();rs[j].sharedMaterial=crop;}
                 var lod=p.AddComponent<LODGroup>();lod.SetLODs(new[]{new LOD(.025f,new[]{rs[0]}),new LOD(.0035f,new[]{rs[1]})});lod.RecalculateBounds();
             }

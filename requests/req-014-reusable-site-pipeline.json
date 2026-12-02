@@ -1,0 +1,10 @@
+{
+  "id": "req-014-reusable-site-pipeline",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "One validated recipe drives spline paths, ProBuilder fences, garden LODs, source furniture anchors, and release gates. Candidate preflight only until preceding Unity builds settle."
+}

@@ -16,6 +16,7 @@ if [ ! -f "$SRC/node_modules/three/package.json" ]; then
  fetch https://registry.npmjs.org/three/-/three-0.170.0.tgz "$CACHE/three.tgz"
  tar -xzf "$CACHE/three.tgz" --strip-components=1 -C "$SRC/node_modules/three"
 fi
+node "$SRC/site-recipe.test.mjs"
 node "$SRC/export.mjs" "$ROOT/Assets/FarmGenerated/source.json"
 
 # Khronos sample asset (Microsoft / Frank Galligan, CC0). Track fetched bytes and provenance.

@@ -28,7 +28,7 @@ doc = {
     "source_commit": e("GITHUB_SHA"), "engine_version": e("UNITY_VERSION"),
     "execution_backend": f"GitHub-hosted {e('RUNNER_NAME_HINT', 'ubuntu-24.04')} runner + {e('UNITY_IMAGE')}",
     "tests": tests, "farm_metrics": load_optional("artifacts/farm-metrics.json"),
-    "browser_metrics": load_optional("artifacts/browser/browser-metrics.json"), "notes": summary.get("notes", []),
+    "browser_metrics": load_optional("artifacts/browser/browser-metrics.json"), "site_release_gate": load_optional("artifacts/site-release-gate.json"), "notes": summary.get("notes", []),
     "run_url": run_url, "artifact": "unity-webgl-and-logs" if e("REQ_RUN_UNITY") == "true" else None,
     "playable_url": f"https://{owner}.github.io/{repo}/" if status == "success" and e("REQ_PUBLISH") == "true" else None,
     "finished_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

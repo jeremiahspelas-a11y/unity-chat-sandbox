@@ -27,10 +27,12 @@ public static class FarmAssetLibrary {
         lamp.type=LightType.Point;lamp.color=new Color(1f,.63f,.28f);lamp.range=2.9f;lamp.intensity=.85f;lamp.shadows=LightShadows.None;lamp.enabled=false;
         return lamp;
     }
-    public static FarmLighting Lighting(Transform parent,Light sun,Light hearth,Camera camera,float floor){
-        var model=ImportLantern();var controller=new GameObject("Farm lighting").AddComponent<FarmLighting>();controller.transform.SetParent(parent,false);
-        // Source plan: dining table centre (5ft, 4.35ft), counter centre (16.75ft,26.5ft).
-        controller.lamps=new[]{PlaceLantern(model,parent,"Dining table lantern",new Vector3(1.525f,floor+.762f,1.294f),.29f),PlaceLantern(model,parent,"Kitchen counter lantern",new Vector3(5.109f,floor+.8534f,7.884f),.30f)};
+    public static FarmLighting Lighting(Transform parent,Light sun,Light hearth,Camera camera,OrlaneSiteRecipe.Prop[] props){
+        var model=props.Length>0?ImportLantern():null;var controller=new GameObject("Farm lighting").AddComponent<FarmLighting>();controller.transform.SetParent(parent,false);
+        controller.lamps=Array.ConvertAll(props,p=>{
+            if(p.asset!="lantern")throw new Exception("Unsupported prop asset: "+p.asset);
+            return PlaceLantern(model,parent,p.id,OrlaneSiteRecipe.V(p.position),p.height);
+        });
         controller.sun=sun;controller.hearth=hearth;controller.output=camera;
         string path="Assets/FarmGenerated/FarmSky.mat";var sky=AssetDatabase.LoadAssetAtPath<Material>(path);
         if(sky==null){sky=new Material(Shader.Find("Skybox/Procedural"));AssetDatabase.CreateAsset(sky,path);}
