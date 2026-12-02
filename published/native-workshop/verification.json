@@ -1,0 +1,12 @@
+{
+  "http": 200,
+  "stablePixelMeanDifference": 0,
+  "touchPixelMeanDifference": 16.105314163439264,
+  "canvas": {
+    "width": 412,
+    "height": 915
+  },
+  "errors": [],
+  "failed": [],
+  "physicalAndroidVerified": false
+}
