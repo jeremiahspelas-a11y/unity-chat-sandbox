@@ -1,27 +1,27 @@
 {
-  "request_id": "req-022-ridge-and-material-finish",
-  "request_source": "requests/req-022-ridge-and-material-finish.json",
+  "request_id": "req-023-unity-native-production",
+  "request_source": "requests/req-023-unity-native-production.json",
   "operations": [
     "validate",
     "test",
     "build",
     "publish"
   ],
-  "status": "success",
-  "reason": "",
-  "source_commit": "f7a7bf367ef66efad0ad1cbf62bc8973c36adea3",
+  "status": "failure",
+  "reason": "Unity or browser acceptance job failed; see run logs",
+  "source_commit": "04ef0d31f64203d05655385bb37f312372108011",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 18,
-      "passed": 18,
+      "total": 27,
+      "passed": 27,
       "failed": 0,
       "skipped": 0
     },
     "playmode": {
-      "total": 8,
-      "passed": 8,
+      "total": 10,
+      "passed": 10,
       "failed": 0,
       "skipped": 0
     }
@@ -191,7 +191,7 @@
   "browser_metrics": {
     "url": "http://127.0.0.1:8765/",
     "mode": "headless Chromium software-rendered, phone viewport",
-    "passed": true,
+    "passed": false,
     "checks": {
       "http200": true,
       "directFarmStartup": true,
@@ -215,14 +215,18 @@
       "kitchen-hearth.png"
     ],
     "samples": [
-      3.07,
-      3.83,
-      3.12,
-      3.13,
-      3.13
+      3.67,
+      3.78,
+      3.73,
+      3.76,
+      3.76
     ],
-    "errors": [],
-    "startupSeconds": 4.146,
+    "errors": [
+      "Unable to decode audio data",
+      "Loading FSB failed for audio clip \"HearthFire\".\n",
+      "Failed to load because no supported source was found."
+    ],
+    "startupSeconds": 5.196,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -233,16 +237,16 @@
       "roomCount": 5,
       "agentOnMesh": true,
       "facadeIndex": -1,
-      "fps": 0.47
+      "fps": 0.94
     },
-    "emulatedFpsMedian": 3.13
+    "emulatedFpsMedian": 3.76
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (18857320 bytes)"
+    "webgl build ok (28457208 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46824784045",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46919165722",
   "artifact": "unity-webgl-and-logs",
-  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
-  "finished_utc": "2026-12-02T06:45:25Z"
+  "playable_url": null,
+  "finished_utc": "2026-12-02T16:15:36Z"
 }
