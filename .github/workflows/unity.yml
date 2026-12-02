@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: unity-sandbox
+  group: unity-sandbox-${{ github.ref_name }}
   cancel-in-progress: false
 env:
   UNITY_VERSION: 6000.3.29f1
@@ -27,6 +27,7 @@ jobs:
     permissions:
       contents: read
       statuses: write
+      actions: write
     outputs:
       request_id: ${{ steps.req.outputs.request_id }}
       operations: ${{ steps.req.outputs.operations }}
@@ -40,6 +41,16 @@ jobs:
         with: { fetch-depth: 2 }
       - id: req
         run: python3 ci/request.py
+      - name: Retire superseded queued wall preview (queue migration)
+        if: github.ref == 'refs/heads/main' && steps.req.outputs.request_id == 'req-015-native-wall-preview-unblocked'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=46806147535
+          info=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/$old")
+          if echo "$info" | jq -e '.head_branch == "main" and .head_sha == "4410f75fbc9b8617785096661290ec9bc94a1ba5" and (.status == "queued" or .status == "pending" or .status == "waiting")' >/dev/null; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/runs/$old/cancel" || echo 'Superseded run already changed state; leaving it alone.'
+          fi
       - name: Mark commit pending
         env:
           GH_TOKEN: ${{ github.token }}
@@ -108,7 +119,7 @@ jobs:
 
   deploy:
     needs: [plan, unity]
-    if: needs.plan.outputs.publish == 'true' && needs.unity.result == 'success'
+    if: github.ref == 'refs/heads/main' && needs.plan.outputs.publish == 'true' && needs.unity.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

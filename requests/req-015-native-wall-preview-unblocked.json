@@ -1,0 +1,10 @@
+{
+  "id": "req-015-native-wall-preview-unblocked",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Isolate main publication queue from development branches; supersede only previous pending identical preview; run native wall preview acceptance."
+}
