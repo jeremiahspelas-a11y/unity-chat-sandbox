@@ -11,6 +11,13 @@ const originalBarnPieces=Object.values(barn.groups).flat().length;
 const originalHouseGeometries=new Set(Object.values(base.groups).flat());
 const interior=buildInterior(THREE,h,base,edit,pd.plan,pd.foundation);
 const facade=normalizeFacade(THREE,edit);
+// Remove original randomized chimney and its cap; the interior plan drives its replacement.
+const hearth=interior.metrics.items.find(i=>i.kind==='hearth');
+if(!hearth)throw Error('Missing source hearth');
+const stacks=edit.groups.stone.filter(g=>{g.computeBoundingBox();const b=g.boundingBox,s=b.getSize(new THREE.Vector3());return b.max.y>base.floorY+base.wallHeight+.25&&s.y>.65&&s.x>.55&&s.x<1.2&&s.z>.55&&s.z<1.2;});
+const stackCenters=stacks.map(g=>g.boundingBox.getCenter(new THREE.Vector3())),oldStacks=new Set(stacks);
+for(const g of edit.groups.stone){g.computeBoundingBox();const q=g.boundingBox,s=q.getSize(new THREE.Vector3()),c=q.getCenter(new THREE.Vector3());if(s.y<.18&&s.x>.8&&s.z>.8&&stackCenters.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<.03&&c.y>p.y))oldStacks.add(g);}
+edit.groups.stone=edit.groups.stone.filter(g=>!oldStacks.has(g));
 const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
 const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
@@ -54,7 +61,7 @@ function exportDoor(g,id){
 groupGeometry(edit,'house',true);
 interior.root.updateMatrixWorld(true);
 const doorSet=new Set(interior.doorNodes);
-interior.root.traverse(m=>{if(!m.isMesh)return;let p=m.parent;while(p){if(doorSet.has(p))return;p=p.parent;}
+interior.root.traverse(m=>{if(!m.isMesh)return;if(m.parent?.name===hearth.id&&m.name==='lintel')return;let p=m.parent;while(p){if(doorSet.has(p))return;p=p.parent;}
  const kind=/hearth slab|firebox back|hearth cheek|^lintel$/.test(m.name)?'stone':m.name==='firebox floor'?'soot':kindFor(m),floor=m.name==='floorboard'||m.name==='removable plank'||m.name==='pocket base';
  add(m.geometry,kind,'interior_'+(floor?'floor_':'body_')+kind,m.material.color,m.matrixWorld);
 });
@@ -101,7 +108,8 @@ for(const side of [-1,1]){
 // Clear intended approach points from the source furnishings/plan, rather than furniture-occupied room centres.
 const roomTargets={common:[10,7.5],parents:[6,13.5],children:[15.5,13.5],hall:[10,15],kitchen:[10,24]};
 const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>{const p=roomTargets[id]||[(x+xx)/2,(z+zz)/2];return {name:id,point:[p[0]*h.w/20,base.floorY-origin.y+.05,p[1]*h.d/28].map(round)};});
-const result={facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+const hearthGeometry={x:round((hearth.bounds[0]+hearth.bounds[2])/2-origin.x),z:round((hearth.bounds[1]+hearth.bounds[3])/2-origin.z),width:round(hearth.bounds[2]-hearth.bounds[0]),depth:round(hearth.bounds[3]-hearth.bounds[1]),floor:round(base.floorY-origin.y+.035),height:round(hearth.height),oldStackCount:stacks.length,removedPieces:oldStacks.size};
+const result={hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

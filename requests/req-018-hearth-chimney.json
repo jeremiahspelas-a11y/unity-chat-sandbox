@@ -1,0 +1,10 @@
+{
+  "id": "req-018-hearth-chimney",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Native Unity hollow hearth-aligned chimney and physically cut roof penetration with five-ray smoke clearance test."
+}

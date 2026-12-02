@@ -13,7 +13,8 @@ public static class DetailedFarmBuild {
     [Serializable] public class Room {public string name;public float[] point;}
     [Serializable] public class WindowAssembly {public string side;public float width,height;public int innerCasings,outerCasings,shutters;}
     [Serializable] public class Facade {public int removedWindowDecorations,limewashPatches;public WindowAssembly[] assemblies;}
-    [Serializable] public class Data {public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class HearthGeometry {public float x,z,width,depth,floor,height;public int oldStackCount,removedPieces;}
+    [Serializable] public class Data {public HearthGeometry hearth;public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -66,6 +67,7 @@ public static class DetailedFarmBuild {
             bool isRoof=part.name.StartsWith("house_roof_"),isInterior=part.name.StartsWith("interior_"),isBarn=part.name.StartsWith("barn_");
             MakePart(part,isRoof?roof:isInterior?interior:isBarn?barn:house,!isRoof);
         }
+        int roofTrianglesCut=FarmChimneyBuilder.Build(d,house,roof,Mat("stone"));
         foreach(var pair in pivots){
             var h=pair.Value;var bnd=new Bounds();bool first=true;
             foreach(var mf in h.GetComponentsInChildren<MeshFilter>()){if(first){bnd=mf.sharedMesh.bounds;first=false;}else bnd.Encapsulate(mf.sharedMesh.bounds);}
@@ -103,12 +105,12 @@ public static class DetailedFarmBuild {
         var camera=new GameObject("Farm Camera").AddComponent<Camera>();camera.tag="MainCamera";camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.61f,.73f,.81f);camera.nearClipPlane=.04f;camera.farClipPlane=100;
         var sun=new GameObject("Late morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.transform.rotation=Quaternion.Euler(42,-42,0);sun.color=new Color(1,.92f,.78f);sun.intensity=1.25f;sun.shadows=LightShadows.Soft;sun.shadowBias=.035f;sun.shadowNormalBias=.15f;sun.shadowStrength=.85f;RenderSettings.sun=sun;QualitySettings.shadows=ShadowQuality.All;QualitySettings.shadowResolution=ShadowResolution.Medium;QualitySettings.shadowDistance=35;QualitySettings.shadowCascades=2;
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.57f,.63f,.70f);RenderSettings.ambientEquatorColor=new Color(.39f,.39f,.34f);RenderSettings.ambientGroundColor=new Color(.23f,.21f,.18f);
-        var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(1.0f,d.houseFloor+.6f,7.5f);
+        var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(d.hearth.x+.16f,d.hearth.floor+.32f,d.hearth.z);
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
         var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
         int occlusionVertices=FarmSurfacePipeline.BakeOcclusion(house,barn);
-        RecordMetrics(d,root,lab,occlusionVertices);
+        RecordMetrics(d,root,lab,occlusionVertices,roofTrianglesCut);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
     }
@@ -117,11 +119,11 @@ public static class DetailedFarmBuild {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
         public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
-        public Facade facade;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
+        public Facade facade;public HearthGeometry hearth;public int roofTrianglesCut;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
     }
-    static void RecordMetrics(Data d,Transform root,FarmLab lab,int occlusionVertices){
+    static void RecordMetrics(Data d,Transform root,FarmLab lab,int occlusionVertices,int roofTrianglesCut){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
-        m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
+        m.hearth=d.hearth;m.roofTrianglesCut=roofTrianglesCut;m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
         // Static baked routes with doors inactive: diagnostics, not live traversal certification.
         foreach(var door in lab.doors)door.SetActive(false);
