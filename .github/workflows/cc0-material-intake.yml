@@ -1,0 +1,53 @@
+name: Public CC0 material intake
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cc0-material-intake.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  statuses: write
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Download and verify public CC0 maps
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,pathlib,urllib.request,urllib.parse
+          out=pathlib.Path("materials");out.mkdir()
+          ledger=[]
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"NativeMaterialWorkshop/1.0"}),timeout=40) as response:
+                  return response.read(20_000_001)
+          for role,slug in {"whitewash":"white_plaster_02","timber":"wooden_planks","masonry":"stone_wall"}.items():
+              meta=json.loads(get("https://api.polyhaven.com/files/"+slug))
+              for use,key in {"albedo":"diff","normal":"nor_gl","roughness":"rough"}.items():
+                  options=meta[key]["1k"]
+                  entry=options.get("jpg") or options.get("png")
+                  url=entry["url"]; parsed=urllib.parse.urlparse(url)
+                  assert parsed.scheme=="https" and parsed.hostname in {"dl.polyhaven.org","cdn.polyhaven.com"}
+                  raw=get(url); ext=pathlib.Path(parsed.path).suffix.lower()
+                  assert len(raw)<=20_000_000 and ((ext==".jpg" and raw[:2]==bytes([255,216])) or (ext==".png" and raw[:4]==bytes([137,80,78,71])))
+                  if entry.get("md5"): assert hashlib.md5(raw).hexdigest()==entry["md5"]
+                  file=out/(role+"_"+use+ext);file.write_bytes(raw)
+                  ledger.append({"file":file.name,"source":url,"asset":"https://polyhaven.com/a/"+slug,"license":"CC0-1.0","sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw)})
+          assert len(ledger)==9
+          (out/"LICENSES.json").write_text(json.dumps({"provider":"Powered by Poly Haven","files":ledger},indent=2))
+          print("Verified",len(ledger),"actual maps")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensed-cc0-material-maps
+          path: materials/
+          retention-days: 7
+      - name: Record intake result
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ job.status }}
+        run: |
+          STATE=failure
+          if [ "$RESULT" = success ]; then STATE=success; fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$STATE" -f context=assets/cc0-intake -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
