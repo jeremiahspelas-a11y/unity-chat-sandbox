@@ -1,0 +1,38 @@
+name: Execute official Unity agent skills
+on:
+  push:
+    branches: [official-skills-execution]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: official-skills-execution
+  cancel-in-progress: true
+jobs:
+  skills-and-editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install exact upstream official skills for both agents
+        run: bash tools/install-unity-skills.sh
+      - name: Execute documented persistent Editor and builder procedure
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e HOME=/root \
+            -v "$PWD":/work -w /work unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0 bash tools/official-skills-editor-proof.sh
+      - name: Report bounded evidence
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" artifacts Assets/NativeAssetLab 2>/dev/null || true
+          for f in artifacts/official-skills/*.txt; do [ ! -f "$f" ] || cat "$f"; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-skills-editor-proof
+          path: |
+            artifacts/official-skills/
+            Assets/NativeAssetLab/
+          retention-days: 7
