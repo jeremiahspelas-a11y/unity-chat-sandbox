@@ -29,7 +29,13 @@ Shader "Orlane/SourceSurface" {
    o.Albedo=max(.002,i.tint.rgb*v*detail.rgb);
    o.Occlusion=lerp(.45,1,saturate(i.tint.a));
    o.Smoothness=min(_Glossiness,1-detail.a);o.Alpha=1;
-   if(_ImportedPBR>.5){float2 uv=i.uv_BaseMap; float3 albedo=tex2D(_BaseMap,uv).rgb; o.Albedo=albedo*lerp(1,i.tint.rgb,(_Style>7.5&&_Style<9.5)?.12:.72);o.Smoothness=1-tex2D(_RoughnessMap,uv).r;o.Normal=UnpackNormal(tex2D(_NormalMap,uv));}
+   if(_ImportedPBR>.5){float2 uv=i.uv_BaseMap; float3 albedo=tex2D(_BaseMap,uv).rgb; o.Albedo=albedo*lerp(1,i.tint.rgb,(_Style>7.5&&_Style<9.5)?.12:.72);o.Smoothness=1-tex2D(_RoughnessMap,uv).r;o.Normal=UnpackNormal(tex2D(_NormalMap,uv));
+      if(_Style>8.5&&_Style<9.5){
+       float mineral=saturate(dot(albedo,float3(.2126,.7152,.0722)));
+       o.Albedo=lerp(float3(.65,.61,.54),float3(.88,.85,.77),mineral);
+       o.Normal=normalize(float3(o.Normal.xy*.28,o.Normal.z));
+       o.Occlusion=lerp(.82,1,saturate(i.tint.a));o.Smoothness=min(.10,o.Smoothness);
+      }}
   }
   ENDCG
  } FallBack "Diffuse"

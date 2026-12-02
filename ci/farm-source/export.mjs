@@ -20,6 +20,30 @@ const stacks=edit.groups.stone.filter(g=>{g.computeBoundingBox();const b=g.bound
 const stackCenters=stacks.map(g=>g.boundingBox.getCenter(new THREE.Vector3())),oldStacks=new Set(stacks);
 for(const g of edit.groups.stone){g.computeBoundingBox();const q=g.boundingBox,s=q.getSize(new THREE.Vector3()),c=q.getCenter(new THREE.Vector3());if(s.y<.18&&s.x>.8&&s.z>.8&&stackCenters.some(p=>Math.hypot(p.x-c.x,p.z-c.z)<.03&&c.y>p.y))oldStacks.add(g);}
 edit.groups.stone=edit.groups.stone.filter(g=>!oldStacks.has(g));
+// One access system per door: remove legacy source steps before native stair assembly.
+// Keep the full porch deck, wall patches, doors, foundation and original openings.
+const hb=edit.sourceBounds,frontDeck=6*.3048,tol=.004;
+const legacySteps={north:0,south:0},legacyCorners=[];
+for(const g of edit.groups.wall){
+ g.computeBoundingBox();const q=g.boundingBox,s=q.getSize(new THREE.Vector3()),c=q.getCenter(new THREE.Vector3());
+ if(Math.abs(s.x-.13)<tol&&Math.abs(s.z-.13)<tol&&Math.abs(s.y-base.wallHeight)<tol&&
+   [hb.min.x,hb.max.x].some(x=>Math.abs(c.x-x)<.03)&&[hb.min.z,hb.max.z].some(z=>Math.abs(c.z-z)<.03)){legacyCorners.push(g);continue;}
+ if(q.max.z<=hb.min.z-frontDeck+tol&&q.max.y<base.floorY-.04&&Math.abs(s.x-4*.3048)<tol&&Math.abs(s.z-11/12*.3048)<tol){
+  legacySteps.north++;g.userData.removeAccessStep=true;
+ }
+}
+for(const g of edit.groups.stone){
+ g.computeBoundingBox();const q=g.boundingBox,s=q.getSize(new THREE.Vector3());
+ if(q.min.z>=hb.max.z-tol&&q.max.y<base.floorY-.04&&Math.abs(s.x-(3*.3048+.5))<tol&&Math.abs(s.z-11/12*.3048)<tol){
+  legacySteps.south++;g.userData.removeAccessStep=true;
+ }
+}
+if(legacyCorners.length!==4||legacySteps.north!==4||legacySteps.south!==2)throw Error('Unexpected legacy entrance/trim geometry '+JSON.stringify({legacySteps,corners:legacyCorners.length}));
+const cornerSet=new Set(legacyCorners);
+edit.groups.wall=edit.groups.wall.filter(g=>!cornerSet.has(g)&&!g.userData.removeAccessStep);
+edit.groups.stone=edit.groups.stone.filter(g=>!g.userData.removeAccessStep);
+const accessCleanup={legacyFrontStepsRemoved:legacySteps.north,legacyRearStepsRemoved:legacySteps.south,cornerBoardsRemoved:legacyCorners.length};
+console.log('ACCESS_GEOMETRY_CLEANUP_OK '+JSON.stringify(accessCleanup));
 const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
 const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
@@ -122,7 +146,7 @@ const shell=cleanWallShell(groups.get('house_body_limewash'));
 if(shell.metrics.internalFacePairsRemoved!==36||shell.metrics.trianglesAfter!==288||shell.metrics.exposedQuadsPreserved!==144)throw Error('Unexpected Twaine wall shell cleanup '+JSON.stringify(shell.metrics));
 groups.set(shell.part.name,shell.part);
 console.log('WALL_SHELL_CLEANUP_OK '+JSON.stringify(shell.metrics));
-const result={wallShell:shell.metrics,roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+const result={accessCleanup,wallShell:shell.metrics,roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

@@ -16,7 +16,8 @@ public static class DetailedFarmBuild {
     [Serializable] public class HearthGeometry {public float x,z,width,depth,floor,height;public int oldStackCount,removedPieces;}
     [Serializable] public class RoofOrientation {public int topTriangles,undersideTriangles,topCorrections,undersideCorrections;}
     [Serializable] public class WallShell {public int wallPatches,verticesBefore,verticesAfter,trianglesBefore,trianglesAfter,internalFacePairsRemoved,exposedQuadsPreserved;}
-    [Serializable] public class Data {public WallShell wallShell;public RoofOrientation roofOrientation;public HearthGeometry hearth;public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class AccessCleanup {public int legacyFrontStepsRemoved,legacyRearStepsRemoved,cornerBoardsRemoved;}
+    [Serializable] public class Data {public AccessCleanup accessCleanup;public WallShell wallShell;public RoofOrientation roofOrientation;public HearthGeometry hearth;public Facade facade;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -76,26 +77,9 @@ public static class DetailedFarmBuild {
             var c=h.gameObject.AddComponent<BoxCollider>();c.center=bnd.center;c.size=Vector3.Max(bnd.size,new Vector3(.04f,.04f,.04f));
             var ob=h.gameObject.AddComponent<NavMeshObstacle>();ob.center=c.center;ob.size=c.size;ob.carving=true;h.SetOpen(false);h.gameObject.SetActive(false);
         }
-        // Connect the elevated original plinth to the yard with real, collidable wooden approaches.
-        // Align with the original door pivots rather than the nominal centre of the house.
-        foreach(var door in d.doors){
-            if(!door.name.StartsWith("source-door-"))continue;
-            var pivot=V(door.pivot);
-            bool north=door.name.EndsWith("north");
-            float sign=north?-1f:1f;
-            float wallZ=north?0f:d.houseDepth;
-            float x=pivot.x+.455f;
-            float top=d.houseFloor-.015f;
-            float deck=north?1.83f:.28f;
-            float run=Mathf.Max(1.8f,top/Mathf.Tan(18f*Mathf.Deg2Rad));
-            float near=wallZ+sign*deck;
-            // Cover the approach and threshold with a level deck; the original porch stays visible.
-            Cube(root,door.name+" threshold approach",new Vector3(x,top-.06f,wallZ+sign*(deck*.5f)),new Vector3(1.04f,.12f,deck+.12f),wood);
-            var ramp=Cube(root,door.name+" timber access ramp",new Vector3(x,top*.5f-.055f,near+sign*run*.5f),new Vector3(1.04f,.11f,Mathf.Sqrt(run*run+top*top)),wood);
-            ramp.transform.localRotation=Quaternion.Euler(sign*Mathf.Atan2(top,run)*Mathf.Rad2Deg,0,0);
-            // Supporting posts under the ramp are visible construction, not navigation shortcuts.
-            for(int side=-1;side<=1;side+=2){Cube(root,"Approach support",new Vector3(x+side*.40f,top*.20f,near+sign*run*.45f),new Vector3(.10f,top*.4f,.10f),wood);}
-        }
+        // Only one staircase per door. The original porch remains; no added ramp or duplicate steps.
+        foreach(var door in d.doors)
+            if(door.name.StartsWith("source-door-"))FarmStairBuilder.Build(root,door,d.houseDepth,d.houseFloor,door.name.EndsWith("north")?wood:Plain("entry stone",new Color(.56f,.52f,.44f)));
         Physics.SyncTransforms();
         var surface=root.gameObject.AddComponent<NavMeshSurface>();surface.collectObjects=CollectObjects.Children;surface.useGeometry=NavMeshCollectGeometry.PhysicsColliders;
         var sources=new List<NavMeshBuildSource>();NavMeshBuilder.CollectSources(root,~0,NavMeshCollectGeometry.PhysicsColliders,0,new List<NavMeshBuildMarkup>(),sources);
@@ -112,7 +96,7 @@ public static class DetailedFarmBuild {
         var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(d.hearth.x+.16f,d.hearth.floor+.32f,d.hearth.z);
         var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
-        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);lab.hearthInspectionTarget=new Vector3(d.hearth.x,d.hearth.floor+1.05f,d.hearth.z);
+        var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);lab.hearthInspectionTarget=new Vector3(d.hearth.x,d.hearth.floor+1.05f,d.hearth.z);lab.elevationOccluders=barn.GetComponentsInChildren<Renderer>();
         int occlusionVertices=FarmSurfacePipeline.BakeOcclusion(house,barn);
         RecordMetrics(d,root,lab,occlusionVertices,roofTrianglesCut);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
@@ -123,11 +107,11 @@ public static class DetailedFarmBuild {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
         public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
-        public WallShell wallShell;public RoofOrientation roofOrientation;public Facade facade;public HearthGeometry hearth;public int roofTrianglesCut;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
+        public AccessCleanup accessCleanup;public int entranceStaircases,entranceTreads;public WallShell wallShell;public RoofOrientation roofOrientation;public Facade facade;public HearthGeometry hearth;public int roofTrianglesCut;public int occlusionVertices,materialTextureCount;public RoomMetric[] routes;
     }
     static void RecordMetrics(Data d,Transform root,FarmLab lab,int occlusionVertices,int roofTrianglesCut){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
-        m.wallShell=d.wallShell;m.roofOrientation=d.roofOrientation;m.hearth=d.hearth;m.roofTrianglesCut=roofTrianglesCut;m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
+        m.accessCleanup=d.accessCleanup;m.entranceStaircases=2;m.entranceTreads=FarmStairBuilder.Risers*2;m.wallShell=d.wallShell;m.roofOrientation=d.roofOrientation;m.hearth=d.hearth;m.roofTrianglesCut=roofTrianglesCut;m.facade=d.facade;m.occlusionVertices=occlusionVertices;m.materialTextureCount=mats.Count;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
         // Static baked routes with doors inactive: diagnostics, not live traversal certification.
         foreach(var door in lab.doors)door.SetActive(false);

@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 public sealed class FarmLab : MonoBehaviour {
     public CinemachineCamera inspectionCamera;
     int facadeIndex=-1;
-    public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;public Vector3 hearthInspectionTarget;
+    public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;public Vector3 hearthInspectionTarget;public Renderer[] elevationOccluders;bool elevationIsolated;
     bool firstPerson,closed=true,dragging,wide; float yaw=35,pitch=55,distance=15,lastPinch; Vector2 start;
     string message="Tap ground to walk; doors start closed";
     readonly string[] names={"Common","Parents","Children","Hall","Kitchen"};
@@ -39,6 +39,7 @@ public sealed class FarmLab : MonoBehaviour {
     }
     void Place(){
         var cam=Camera.main;if(cam==null)return;
+        bool isolate=facadeIndex>=0&&facadeIndex<4;if(isolate!=elevationIsolated){elevationIsolated=isolate;if(elevationOccluders!=null)foreach(var r in elevationOccluders)if(r!=null)r.forceRenderingOff=isolate;}
         Vector3 pos;Quaternion rot;float fov;
         if(facadeIndex==4){
             fov=65;pos=hearthInspectionTarget+new Vector3(2.15f,.47f,0);rot=Quaternion.LookRotation(hearthInspectionTarget-pos);
@@ -95,7 +96,7 @@ public sealed class FarmLab : MonoBehaviour {
         if(GUI.Button(new Rect(20+4*b,30,b,44),"Plan")){facadeIndex=-1;firstPerson=false;wide=false;marker.SetActive(true);roof.SetActive(false);target=new Vector3(3.05f,1.2f,4.165f);pitch=86;distance=12;Place();}
         float room=(w-24)/5;
         for(int i=0;i<names.Length;i++)if(GUI.Button(new Rect(4+i*(room+4),78,room,40),names[i]))Go(roomPoints[i]);
-        GUI.Label(new Rect(8,122,w-124,34),facadeIndex>=0?new[]{"North elevation","East elevation","South elevation","West elevation","Kitchen hearth"}[facadeIndex]:message+" • drag to look, pinch to zoom");
+        GUI.Label(new Rect(8,122,w-124,34),facadeIndex>=0?new[]{"North elevation (house isolated)","East elevation (house isolated)","South elevation (house isolated)","West elevation (house isolated)","Kitchen hearth"}[facadeIndex]:message+" • drag to look, pinch to zoom");
         if(GUI.Button(new Rect(w-112,120,108,36),"Inspect "+(facadeIndex+1)+"/5")){facadeIndex=(facadeIndex+1)%5;firstPerson=false;marker.SetActive(false);roof.SetActive(true);Place();}
     }
 }

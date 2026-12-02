@@ -1,0 +1,10 @@
+{
+  "id": "req-021-single-stairs-west-wall",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Remove redundant original entrance steps and Unity ramps; native four-riser stair at each original door, actual collision and nav tests. Remove four legacy corner boards, coherent warm limewash, isolate farmhouse in elevation mode; preserve all req-020 fixes."
+}
