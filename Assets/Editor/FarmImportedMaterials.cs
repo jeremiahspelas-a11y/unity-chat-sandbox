@@ -14,10 +14,12 @@ public static class FarmImportedMaterials {
         string path="Assets/FarmGenerated/ImportedPBR/"+id+"_"+map+".jpg";
         var importer=AssetImporter.GetAtPath(path) as TextureImporter;
         if(importer==null)throw new Exception("Missing acquired PBR map "+path);
-        importer.textureType=normal?TextureImporterType.NormalMap:TextureImporterType.Default;
-        importer.sRGBTexture=!linear;importer.mipmapEnabled=true;importer.wrapMode=TextureWrapMode.Repeat;
-        importer.filterMode=FilterMode.Trilinear;importer.maxTextureSize=512;
-        importer.textureCompression=TextureImporterCompression.Compressed;importer.SaveAndReimport();
+        var type=normal?TextureImporterType.NormalMap:TextureImporterType.Default;
+        bool changed=importer.textureType!=type||importer.sRGBTexture!=!linear||!importer.mipmapEnabled||importer.wrapMode!=TextureWrapMode.Repeat||importer.filterMode!=FilterMode.Trilinear||importer.maxTextureSize!=512||importer.textureCompression!=TextureImporterCompression.Compressed;
+        if(changed){
+            importer.textureType=type;importer.sRGBTexture=!linear;importer.mipmapEnabled=true;importer.wrapMode=TextureWrapMode.Repeat;
+            importer.filterMode=FilterMode.Trilinear;importer.maxTextureSize=512;importer.textureCompression=TextureImporterCompression.Compressed;importer.SaveAndReimport();
+        }
         var tex=AssetDatabase.LoadAssetAtPath<Texture2D>(path);
         if(tex==null)throw new Exception("Failed Unity import "+path);return tex;
     }

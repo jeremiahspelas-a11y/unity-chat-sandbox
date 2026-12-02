@@ -45,7 +45,7 @@ public static class FarmChimneyBuilder {
             for(int i=0;i<4;i++)colors.Add(new Color(.45f,.425f,.38f,1));t.AddRange(new[]{k,k+1,k+2,k,k+2,k+3});
         }
         for(int i=0;i<4;i++){int j=(i+1)%4;Quad(a[i],a[j],b[j],b[i]);Quad(c[j],c[i],d[i],d[j]);Quad(a[j],a[i],c[i],c[j]);Quad(b[i],b[j],d[j],d[i]);}
-        var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(t,0);mesh.RecalculateNormals();mesh.RecalculateBounds();
+        var mesh=new Mesh{name=name};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(t,0);mesh.RecalculateNormals();FarmImportedMaterials.MapGeometry(mesh,"stone");mesh.RecalculateBounds();
         string path="Assets/FarmGenerated/"+name.Replace(" ","_")+".asset";var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
         if(old==null)AssetDatabase.CreateAsset(mesh,path);else{EditorUtility.CopySerialized(mesh,old);UnityEngine.Object.DestroyImmediate(mesh);mesh=old;EditorUtility.SetDirty(old);}
         var g=new GameObject(name);g.transform.SetParent(parent,false);g.AddComponent<MeshFilter>().sharedMesh=mesh;g.AddComponent<MeshRenderer>().sharedMaterial=mat;g.AddComponent<MeshCollider>().sharedMesh=mesh;
