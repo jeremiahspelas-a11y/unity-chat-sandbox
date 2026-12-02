@@ -1,21 +1,20 @@
 {
-  "request_id": "req-011-unity-tools-integration",
-  "request_source": "requests/req-011-unity-tools-integration.json",
+  "request_id": "req-013-imported-lighting-terrain-test",
+  "request_source": "requests/req-013-imported-lighting-terrain-test.json",
   "operations": [
     "validate",
     "test",
-    "build",
-    "publish"
+    "build"
   ],
   "status": "success",
   "reason": "",
-  "source_commit": "25eee33bc7f4d3ec52b61ca10aadafdf67b5348e",
+  "source_commit": "c94a651e39c505f226f31024e0d583f04c3cec45",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
   "tests": {
     "editmode": {
-      "total": 10,
-      "passed": 10,
+      "total": 12,
+      "passed": 12,
       "failed": 0,
       "skipped": 0
     },
@@ -45,17 +44,24 @@
     "hingedDoors": 6,
     "rooms": 5,
     "reachableRooms": 5,
-    "renderers": 128,
+    "renderers": 203,
     "colliders": 54,
+    "terrainSamples": 18,
+    "terrainResolution": 257,
+    "cropLodGroups": 70,
+    "importedLanternInstances": 2,
+    "importedLanternMeshInstances": 6,
+    "importedLanternUniqueMeshes": 3,
+    "terrainSampleMaxError": 1.3053417205810547e-05,
     "routes": [
       {
         "name": "common",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 5.886678695678711,
+        "pathMeters": 5.825479507446289,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6500000953674316,
+          "y": 0.6475000381469727,
           "z": 2.231250047683716
         },
         "pathStatus": "PathComplete"
@@ -64,10 +70,10 @@
         "name": "parents",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.616147994995117,
+        "pathMeters": 10.554948806762695,
         "sampledPoint": {
           "x": 1.8450000286102295,
-          "y": 0.6500000953674316,
+          "y": 0.6475000381469727,
           "z": 4.016250133514404
         },
         "pathStatus": "PathComplete"
@@ -76,10 +82,10 @@
         "name": "children",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 11.344930648803711,
+        "pathMeters": 11.283731460571289,
         "sampledPoint": {
           "x": 4.727499961853027,
-          "y": 0.6500000953674316,
+          "y": 0.6475000381469727,
           "z": 4.016250133514404
         },
         "pathStatus": "PathComplete"
@@ -88,10 +94,10 @@
         "name": "hall",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 8.08780288696289,
+        "pathMeters": 8.026603698730469,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6500000953674316,
+          "y": 0.6475000381469727,
           "z": 4.462500095367432
         },
         "pathStatus": "PathComplete"
@@ -100,10 +106,10 @@
         "name": "kitchen",
         "sampled": true,
         "reachable": true,
-        "pathMeters": 10.75516128540039,
+        "pathMeters": 10.693962097167969,
         "sampledPoint": {
           "x": 3.049999952316284,
-          "y": 0.6500000953674316,
+          "y": 0.6475000381469727,
           "z": 7.139999866485596
         },
         "pathStatus": "PathComplete"
@@ -130,14 +136,14 @@
       "04-farm-wide.png"
     ],
     "samples": [
-      4.4,
-      4.04,
-      3.84,
-      3.89,
-      3.84
+      3.51,
+      4.35,
+      3.52,
+      3.54,
+      3.54
     ],
     "errors": [],
-    "startupSeconds": 4.589,
+    "startupSeconds": 5.152,
     "initialState": {
       "scene": "FarmLab",
       "ready": true,
@@ -147,16 +153,17 @@
       "doors": 6,
       "roomCount": 5,
       "agentOnMesh": true,
-      "fps": 0.47
+      "night": false,
+      "fps": 0.42
     },
-    "emulatedFpsMedian": 3.89
+    "emulatedFpsMedian": 3.54
   },
   "notes": [
     "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (15646572 bytes)"
+    "webgl build ok (31047142 bytes)"
   ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46799896413",
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46802535718",
   "artifact": "unity-webgl-and-logs",
-  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
-  "finished_utc": "2026-12-02T03:39:24Z"
+  "playable_url": null,
+  "finished_utc": "2026-12-02T04:03:45Z"
 }
