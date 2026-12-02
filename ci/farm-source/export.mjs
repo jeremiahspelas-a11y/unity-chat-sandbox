@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {normalizeFacade} from './uniform-facade.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildOriginalGeometry} from './original-generator.mjs';
 import {buildEditableHouse} from './editable-shell.mjs';
@@ -9,6 +10,7 @@ const base=buildOriginalGeometry(THREE,h),edit=buildEditableHouse(THREE,h,base),
 const originalBarnPieces=Object.values(barn.groups).flat().length;
 const originalHouseGeometries=new Set(Object.values(base.groups).flat());
 const interior=buildInterior(THREE,h,base,edit,pd.plan,pd.foundation);
+const facade=normalizeFacade(THREE,edit);
 const retainedHousePieces=Object.values(edit.groups).flat().filter(g=>originalHouseGeometries.has(g)).length;
 const windowApertures=edit.openings.filter(o=>o.kind==='window').length;
 const origin=new THREE.Vector3(base.center[0]-h.w/2,Math.min(...h.heightSamples.map(p=>p.y)),base.center[1]-h.d/2);
@@ -32,7 +34,8 @@ function add(g,kind,key,mat=null,transform=null,shift=origin){
 }
 function groupGeometry(model,scope,cuttable){
  for(const [kind,gs] of Object.entries(model.groups))for(const g of gs){g.computeBoundingBox();const cut=cuttable&&(kind==='roof'||(kind==='wall'&&g.boundingBox.min.y>model.floorY+2.05));
-  add(g,kind,scope+'_'+(cut?'roof_':'body_')+kind);
+  const material=scope==='house'&&kind==='wall'&&facade.patches.has(g)?'limewash':kind;
+  add(g,material,scope+'_'+(cut?'roof_':'body_')+material);
  }
 }
 function kindFor(mesh){
@@ -52,7 +55,7 @@ groupGeometry(edit,'house',true);
 interior.root.updateMatrixWorld(true);
 const doorSet=new Set(interior.doorNodes);
 interior.root.traverse(m=>{if(!m.isMesh)return;let p=m.parent;while(p){if(doorSet.has(p))return;p=p.parent;}
- const kind=kindFor(m),floor=m.name==='floorboard'||m.name==='removable plank'||m.name==='pocket base';
+ const kind=/hearth slab|firebox back|hearth cheek|^lintel$/.test(m.name)?'stone':m.name==='firebox floor'?'soot':kindFor(m),floor=m.name==='floorboard'||m.name==='removable plank'||m.name==='pocket base';
  add(m.geometry,kind,'interior_'+(floor?'floor_':'body_')+kind,m.material.color,m.matrixWorld);
 });
 for(const g of edit.doorNodes)exportDoor(g,g.name);
@@ -98,7 +101,7 @@ for(const side of [-1,1]){
 // Clear intended approach points from the source furnishings/plan, rather than furniture-occupied room centres.
 const roomTargets={common:[10,7.5],parents:[6,13.5],children:[15.5,13.5],hall:[10,15],kitchen:[10,24]};
 const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>{const p=roomTargets[id]||[(x+xx)/2,(z+zz)/2];return {name:id,point:[p[0]*h.w/20,base.floorY-origin.y+.05,p[1]*h.d/28].map(round)};});
-const result={sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+const result={facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

@@ -1,0 +1,10 @@
+{
+  "id": "req-017-facade-texture-lighting",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Normalize all window assemblies, consistent inner/outer wall textures, actual Unity physics raycast AO, all four elevation screenshot acceptance."
+}

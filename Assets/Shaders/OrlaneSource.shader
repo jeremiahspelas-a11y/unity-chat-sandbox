@@ -1,11 +1,12 @@
 Shader "Orlane/SourceSurface" {
- Properties { _Style("Surface style",Float)=1 _Glossiness("Smoothness",Range(0,1))=.12 }
+ Properties { _DetailTex("Shared material detail (RGB albedo, A roughness)",2D)="white"{} _Style("Surface style",Float)=1 _Glossiness("Smoothness",Range(0,1))=.12 }
  SubShader {
   Tags { "RenderType"="Opaque" } LOD 200 Cull Off
   CGPROGRAM
   #pragma surface surf Standard fullforwardshadows vertex:vert
   #pragma target 3.0
   struct Input { float3 worldPos; float3 worldNormal; float4 tint; };
+  sampler2D _DetailTex;
   float _Style,_Glossiness;
   void vert(inout appdata_full v,out Input o){UNITY_INITIALIZE_OUTPUT(Input,o);o.tint=v.color;}
   float hash(float2 p){return frac(sin(dot(p,float2(127.1,311.7)))*43758.5453);}
@@ -21,8 +22,13 @@ Shader "Orlane/SourceSurface" {
    else if(_Style<5.5){v=.75+.18*noise(q*80);o.Metallic=.55;}
    else if(_Style<6.5){v=.66+.18*noise(q*3);o.Emission=i.tint.rgb*.11;}
    else if(_Style<7.5){v=.64+.36*noise(float2(q.x*105,q.y*9));}
-   else {v=.83+.21*noise(q*21)+.06*noise(q*91);}
-   o.Albedo=max(.002,i.tint.rgb*v);o.Smoothness=_Glossiness;o.Alpha=1;
+   else if(_Style<8.5){v=.93+.07*noise(q*8);}
+   else if(_Style<9.5){v=.95+.05*noise(q*5);}
+   else {v=.4+.10*noise(q*15);}
+   float4 detail=tex2D(_DetailTex,q*.75);
+   o.Albedo=max(.002,i.tint.rgb*v*detail.rgb);
+   o.Occlusion=saturate(i.tint.a);
+   o.Smoothness=min(_Glossiness,1-detail.a);o.Alpha=1;
   }
   ENDCG
  } FallBack "Diffuse"

@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 
 public sealed class FarmLab : MonoBehaviour {
     public CinemachineCamera inspectionCamera;
+    int facadeIndex=-1;
     public NavMeshAgent agent; public GameObject roof,marker; public GameObject[] doors; public Vector3[] roomPoints; public Vector3 target;
     bool firstPerson,closed=true,dragging,wide; float yaw=35,pitch=55,distance=15,lastPinch; Vector2 start;
     string message="Tap ground to walk; doors start closed";
@@ -19,7 +20,7 @@ public sealed class FarmLab : MonoBehaviour {
     void EmitMetrics(){
         #if UNITY_WEBGL && !UNITY_EDITOR
         string scene=SceneManager.GetActiveScene().name;
-        string state="{\"scene\":\""+scene+"\",\"ready\":true,\"roofVisible\":"+ (roof.activeSelf?"true":"false")+",\"eyeView\":"+(firstPerson?"true":"false")+",\"wideView\":"+(wide?"true":"false")+",\"doors\":"+doors.Length+",\"roomCount\":"+roomPoints.Length+",\"agentOnMesh\":"+(agent.isOnNavMesh?"true":"false")+",\"fps\":"+(sampleSeconds>0?sampleFrames/sampleSeconds:0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"}";
+        string state="{\"scene\":\""+scene+"\",\"ready\":true,\"roofVisible\":"+ (roof.activeSelf?"true":"false")+",\"eyeView\":"+(firstPerson?"true":"false")+",\"wideView\":"+(wide?"true":"false")+",\"doors\":"+doors.Length+",\"roomCount\":"+roomPoints.Length+",\"agentOnMesh\":"+(agent.isOnNavMesh?"true":"false")+",\"facadeIndex\":"+facadeIndex+",\"fps\":"+(sampleSeconds>0?sampleFrames/sampleSeconds:0).ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+"}";
         OrlaneFarmState(state);
         #endif
     }
@@ -39,7 +40,8 @@ public sealed class FarmLab : MonoBehaviour {
     void Place(){
         var cam=Camera.main;if(cam==null)return;
         Vector3 pos;Quaternion rot;float fov;
-        if(firstPerson){pos=agent.transform.position+Vector3.up*1.62f;rot=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);fov=65;}
+        if(facadeIndex>=0){var dirs=new[]{Vector3.back,Vector3.right,Vector3.forward,Vector3.left};pos=new Vector3(3.05f,2.0f,4.165f)+dirs[facadeIndex]*9.5f;rot=Quaternion.LookRotation(new Vector3(3.05f,1.9f,4.165f)-pos);fov=55;}
+        else if(firstPerson){pos=agent.transform.position+Vector3.up*1.62f;rot=Quaternion.Euler(Mathf.Clamp(pitch,-70,70),yaw,0);fov=65;}
         else{pos=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);rot=Quaternion.LookRotation(target-pos,Vector3.up);fov=Screen.height>Screen.width?65:50;}
         if(inspectionCamera!=null){
             inspectionCamera.transform.SetPositionAndRotation(pos,rot);
@@ -73,13 +75,14 @@ public sealed class FarmLab : MonoBehaviour {
         GUI.matrix=Matrix4x4.Scale(new Vector3(Scale,Scale,1));float w=Screen.width/Scale;GUI.skin.button.fontSize=w<500?13:16;GUI.skin.label.fontSize=13;
         GUI.Label(new Rect(8,4,w-16,24),"ORLANE • Twaine Farm");
         float b=(w-24)/5;
-        if(GUI.Button(new Rect(4,30,b,44),wide?"House":"Farm view")){wide=!wide;target=wide?new Vector3(-4.7f,1.5f,8):new Vector3(3.05f,1.6f,4.165f);distance=wide?30:15;firstPerson=false;marker.SetActive(true);pitch=55;Place();}
-        if(GUI.Button(new Rect(8+b,30,b,44),firstPerson?"Orbit":"Eye view")){firstPerson=!firstPerson;pitch=firstPerson?0:55;marker.SetActive(!firstPerson);Place();}
+        if(GUI.Button(new Rect(4,30,b,44),wide?"House":"Farm view")){facadeIndex=-1;wide=!wide;target=wide?new Vector3(-4.7f,1.5f,8):new Vector3(3.05f,1.6f,4.165f);distance=wide?30:15;firstPerson=false;marker.SetActive(true);pitch=55;Place();}
+        if(GUI.Button(new Rect(8+b,30,b,44),firstPerson?"Orbit":"Eye view")){facadeIndex=-1;firstPerson=!firstPerson;pitch=firstPerson?0:55;marker.SetActive(!firstPerson);Place();}
         if(GUI.Button(new Rect(12+2*b,30,b,44),roof.activeSelf?"Cut roof":"Show roof"))roof.SetActive(!roof.activeSelf);
         if(GUI.Button(new Rect(16+3*b,30,b,44),closed?"Open doors":"Close doors")){closed=!closed;foreach(var d in doors)SetDoor(d,!closed);message=closed?"Doors closed":"Doors open";}
-        if(GUI.Button(new Rect(20+4*b,30,b,44),"Plan")){firstPerson=false;wide=false;marker.SetActive(true);roof.SetActive(false);target=new Vector3(3.05f,1.2f,4.165f);pitch=86;distance=12;Place();}
+        if(GUI.Button(new Rect(20+4*b,30,b,44),"Plan")){facadeIndex=-1;firstPerson=false;wide=false;marker.SetActive(true);roof.SetActive(false);target=new Vector3(3.05f,1.2f,4.165f);pitch=86;distance=12;Place();}
         float room=(w-24)/5;
         for(int i=0;i<names.Length;i++)if(GUI.Button(new Rect(4+i*(room+4),78,room,40),names[i]))Go(roomPoints[i]);
-        GUI.Label(new Rect(8,122,w-16,34),message+" • drag to look, pinch to zoom");
+        GUI.Label(new Rect(8,122,w-124,34),facadeIndex>=0?new[]{"North elevation","East elevation","South elevation","West elevation"}[facadeIndex]:message+" • drag to look, pinch to zoom");
+        if(GUI.Button(new Rect(w-112,120,108,36),"Elevation "+(facadeIndex+1)+"/4")){facadeIndex=(facadeIndex+1)%4;firstPerson=false;marker.SetActive(false);roof.SetActive(true);Place();}
     }
 }
