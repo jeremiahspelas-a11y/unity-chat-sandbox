@@ -1,37 +1,16 @@
 {
-  "request_id": "req-002-playground",
-  "request_source": "requests/req-002-playground.json",
-  "operations": [
-    "validate",
-    "test",
-    "build",
-    "publish"
-  ],
-  "status": "success",
-  "reason": "",
-  "source_commit": "aaccf0c291d3960857b7d06d3a5450a717fb62c8",
+  "request_id": "req-003-invalid",
+  "request_source": "requests/req-003-invalid.json",
+  "operations": [],
+  "status": "rejected",
+  "reason": "unknown field(s): command",
+  "source_commit": "33c9598b01067e8ddc54b6b5029b7fcfa50d71ff",
   "engine_version": "6000.3.29f1",
   "execution_backend": "GitHub-hosted ubuntu-latest runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
-  "tests": {
-    "editmode": {
-      "total": 3,
-      "passed": 3,
-      "failed": 0,
-      "skipped": 0
-    },
-    "playmode": {
-      "total": 8,
-      "passed": 8,
-      "failed": 0,
-      "skipped": 0
-    }
-  },
-  "notes": [
-    "licence acquired (ULF 2425 bytes)",
-    "webgl build ok (5835483 bytes)"
-  ],
-  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46774761270",
-  "artifact": "unity-webgl-and-logs",
-  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
-  "finished_utc": "2026-12-02T00:04:10Z"
+  "tests": {},
+  "notes": [],
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46774787593",
+  "artifact": null,
+  "playable_url": null,
+  "finished_utc": "2026-12-02T00:04:31Z"
 }
