@@ -1,0 +1,19 @@
+# Agent execution contract
+
+## Interpret questions as corrective feedback
+During an active implementation task, questions such as "how can we improve this?", "why did this fail?", "are you actually using X?", or "how would you do this better?" normally request application of the answer to the current task, not just an explanation. If the improvement is within the already authorized scope, use the answer as a corrective action and execute it in the same turn. Do not require another "proceed." A genuinely informational question outside an active implementation task remains informational. Do not extend authorization to unrelated, irreversible, costly, or security-sensitive changes.
+
+## Delivery gate
+1. Read current source, handoff and latest verified result; preserve working builds and use a rollback point.
+2. Identify the smallest observable outcome that satisfies the request. Research version-matched established tools only when it changes execution; apply the findings, not merely list them.
+3. Author assets in the actual Unity Editor using native Unity APIs and applicable installed packages. Blender is optional; do not replace Unity execution with external geometry or a substitute renderer.
+4. Run the real Editor, verify compile/test outcomes, and inspect rendered evidence. A declared dependency is not a resolved dependency; a resolved dependency is not a verified invocation.
+5. For visible changes, produce a new Android-accessible rotatable/playable preview. Verify its exact revision and route before labeling it updated. Keep last-known-good preview accessible when a candidate fails.
+6. If blocked, investigate a feasible alternative and execute it within scope. Do not repeat unchanged failing attempts. Never imply completion when a build is queued, tests are unrun, or publication is unverified.
+7. Report the usable result first. Concisely state what changed, verification, remaining limitations, and decisions made. Do not substitute plans, apologies, tool names or GitHub links for the requested observable outcome.
+
+## Current project
+Pinned Unity version: consult ProjectSettings/ProjectVersion.txt.
+Read UNITY_HANDOFF.md, then current results/latest.json and relevant branch state (the handoff can be stale).
+Use existing CI and its verified license handling. Batch changes in atomic commits; avoid duplicate engine builds. Do not expose Unity credentials or private Orlane assets in the public sandbox.
+The current native-wall preview candidate is req-014-native-unity-wall-preview; do not represent the existing farm URL as the new wall preview until its specific route is confirmed.
