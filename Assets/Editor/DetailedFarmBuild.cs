@@ -11,7 +11,8 @@ public static class DetailedFarmBuild {
     [Serializable] public class Part { public string name,kind; public float[] positions,normals,colors,uv;public int[] indices;public int pieces; }
     [Serializable] public class Door { public string name;public float[] pivot;public float closed,open; }
     [Serializable] public class Room {public string name;public float[] point;}
-    [Serializable] public class Data {public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
+    [Serializable] public class TerrainSample { public float x,y,z; }
+    [Serializable] public class Data {public TerrainSample[] terrainSamples;public string sourceCommit,sourceBlob; public float houseWidth,houseDepth,barnWidth,barnDepth,houseFloor;public int originalHousePieces,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords;public Part[] parts;public Door[] doors;public Room[] rooms;}
     const string Generated="Assets/FarmGenerated";
     public static Data LoadData(){var d=JsonUtility.FromJson<Data>(File.ReadAllText(Generated+"/source.json"));if(d==null||d.parts==null||d.parts.Length<10)throw new Exception("Original mesh export missing");return d;}
     static Dictionary<string,Material> mats=new Dictionary<string,Material>();
@@ -48,14 +49,14 @@ public static class DetailedFarmBuild {
         mats.Clear();var d=LoadData();var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         var root=new GameObject("Twaine original-source farm").transform;var house=Group(root,"Farmhouse");var roof=Group(house,"House roof cutaway");var interior=Group(house,"Furnished interior");var barn=Group(root,"Barn");
         var ground=Plain("grass",new Color(.30f,.39f,.22f));var earth=Plain("earth",new Color(.38f,.29f,.19f));var wood=Plain("fence",new Color(.28f,.18f,.09f));var crop=Plain("crop",new Color(.45f,.50f,.20f));
-        Cube(root,"Yard terrain",new Vector3(-5,-.27f,7),new Vector3(58,.5f,44),ground);
+        var terrain=FarmTerrainTools.Build(root,d.terrainSamples);
         // Yard dressing is reconstructed, not claimed as original terrain geometry.
-        FarmUnityTools.MakeTrack(root,"House approach",new[]{new Vector3(3.05f,-.001f,-9),new Vector3(3.0f,-.001f,-5.5f),new Vector3(3.05f,-.001f,-1.9f)},2.0f,earth);
-        FarmUnityTools.MakeTrack(root,"Barnyard track",new[]{new Vector3(2.1f,-.001f,-4.3f),new Vector3(-3.2f,-.001f,-2.2f),new Vector3(-8.2f,-.001f,1.7f),new Vector3(-10.4f,-.001f,6.6f)},1.65f,earth);
+        FarmUnityTools.MakeTrack(root,"House approach",new[]{new Vector3(3.05f,-.001f,-9),new Vector3(3.0f,-.001f,-5.5f),new Vector3(3.05f,-.001f,-1.9f)},2.0f,earth,terrain);
+        FarmUnityTools.MakeTrack(root,"Barnyard track",new[]{new Vector3(2.1f,-.001f,-4.3f),new Vector3(-3.2f,-.001f,-2.2f),new Vector3(-8.2f,-.001f,1.7f),new Vector3(-10.4f,-.001f,6.6f)},1.65f,earth,terrain);
         var fence=FarmUnityTools.FenceModule(wood);
-        for(int i=0;i<8;i++){var segment=(GameObject)PrefabUtility.InstantiatePrefab(fence,root);segment.name="Garden fence module "+i;segment.transform.localPosition=new Vector3(-1+i*1.7f,0,12.6f);}
-        Cube(root,"Garden terminal post",new Vector3(12.6f,.48f,12.6f),new Vector3(.12f,.96f,.12f),wood);
-        for(int row=0;row<5;row++){float z=13.5f+row*1.05f;Cube(root,"Garden bed",new Vector3(3.7f,.04f,z),new Vector3(8.2f,.12f,.65f),earth);for(int i=0;i<14;i++)Cube(root,"Garden plant",new Vector3(-.1f+i*.57f,.20f,z),new Vector3(.19f,.24f,.21f),crop,false);}
+        for(int i=0;i<8;i++){var segment=(GameObject)PrefabUtility.InstantiatePrefab(fence,root);segment.name="Garden fence module "+i;float x=-1+i*1.7f;segment.transform.localPosition=new Vector3(x,FarmTerrainTools.Ground(terrain,x,12.6f),12.6f);}
+        Cube(root,"Garden terminal post",new Vector3(12.6f,FarmTerrainTools.Ground(terrain,12.6f,12.6f)+.48f,12.6f),new Vector3(.12f,.96f,.12f),wood);
+        FarmTerrainTools.PlantGarden(root,terrain,earth,crop);
         var pivots=new Dictionary<string,FarmHinge>();var doorObjects=new List<GameObject>();
         foreach(var door in d.doors){var p=Group(door.name.StartsWith("barn")?barn:house,door.name);p.localPosition=V(door.pivot);var hinge=p.gameObject.AddComponent<FarmHinge>();hinge.closedAngle=door.closed;hinge.openAngle=door.open;pivots[door.name]=hinge;doorObjects.Add(p.gameObject);}
         foreach(var part in d.parts){
@@ -81,12 +82,14 @@ public static class DetailedFarmBuild {
             float x=pivot.x+.455f;
             float top=d.houseFloor-.015f;
             float deck=north?1.83f:.28f;
-            float run=Mathf.Max(1.8f,top/Mathf.Tan(18f*Mathf.Deg2Rad));
+            float nearGround=FarmTerrainTools.Ground(terrain,x,wallZ+sign*3.5f);
+            float rise=Mathf.Max(.02f,top-nearGround);
+            float run=Mathf.Max(1.8f,rise/Mathf.Tan(18f*Mathf.Deg2Rad));
             float near=wallZ+sign*deck;
             // Cover the approach and threshold with a level deck; the original porch stays visible.
             Cube(root,door.name+" threshold approach",new Vector3(x,top-.06f,wallZ+sign*(deck*.5f)),new Vector3(1.04f,.12f,deck+.12f),wood);
-            var ramp=Cube(root,door.name+" timber access ramp",new Vector3(x,top*.5f-.055f,near+sign*run*.5f),new Vector3(1.04f,.11f,Mathf.Sqrt(run*run+top*top)),wood);
-            ramp.transform.localRotation=Quaternion.Euler(sign*Mathf.Atan2(top,run)*Mathf.Rad2Deg,0,0);
+            var ramp=Cube(root,door.name+" timber access ramp",new Vector3(x,(top+nearGround)*.5f-.055f,near+sign*run*.5f),new Vector3(1.04f,.11f,Mathf.Sqrt(run*run+rise*rise)),wood);
+            ramp.transform.localRotation=Quaternion.Euler(sign*Mathf.Atan2(rise,run)*Mathf.Rad2Deg,0,0);
             // Supporting posts under the ramp are visible construction, not navigation shortcuts.
             for(int side=-1;side<=1;side+=2){Cube(root,"Approach support",new Vector3(x+side*.40f,top*.20f,near+sign*run*.45f),new Vector3(.10f,top*.4f,.10f),wood);}
         }
@@ -102,10 +105,10 @@ public static class DetailedFarmBuild {
         var sun=new GameObject("Late morning sun").AddComponent<Light>();sun.type=LightType.Directional;sun.transform.rotation=Quaternion.Euler(42,-42,0);sun.color=new Color(1,.92f,.78f);sun.intensity=1.25f;sun.shadows=LightShadows.Soft;RenderSettings.sun=sun;
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Trilight;RenderSettings.ambientSkyColor=new Color(.57f,.63f,.70f);RenderSettings.ambientEquatorColor=new Color(.39f,.39f,.34f);RenderSettings.ambientGroundColor=new Color(.23f,.21f,.18f);
         var hearth=new GameObject("Hearth glow").AddComponent<Light>();hearth.type=LightType.Point;hearth.color=new Color(1,.49f,.18f);hearth.range=3.5f;hearth.intensity=.8f;hearth.transform.position=new Vector3(1.0f,d.houseFloor+.6f,7.5f);
-        var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,0,-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
+        var player=new GameObject("Farm visitor");player.transform.position=new Vector3(3.05f,FarmTerrainTools.Ground(terrain,3.05f,-3.2f),-3.2f);var agent=player.AddComponent<NavMeshAgent>();agent.radius=.19f;agent.height=1.6f;agent.speed=2.4f;agent.stoppingDistance=.08f;
         var marker=GameObject.CreatePrimitive(PrimitiveType.Capsule);marker.transform.SetParent(player.transform,false);marker.transform.localPosition=new Vector3(0,.8f,0);marker.transform.localScale=new Vector3(.38f,.8f,.38f);UnityEngine.Object.DestroyImmediate(marker.GetComponent<Collider>());marker.GetComponent<Renderer>().sharedMaterial=Plain("visitor",new Color(.48f,.30f,.17f));
         var lab=new GameObject("Farm Lab Controls").AddComponent<FarmLab>();lab.inspectionCamera=FarmUnityTools.AddInspectionCamera(camera);lab.agent=agent;lab.marker=marker;lab.roof=roof.gameObject;lab.doors=doorObjects.ToArray();lab.roomPoints=Array.ConvertAll(d.rooms,r=>V(r.point));lab.target=new Vector3(3.05f,1.6f,4.165f);
-        RecordMetrics(d,root,lab);
+        RecordMetrics(d,root,lab,terrain);
         if(!EditorSceneManager.SaveScene(scene,FarmBuild.ScenePath))throw new Exception("Detailed scene save failed");
         AssetDatabase.SaveAssets();Debug.Log("ORLANE_DETAILED_MESH_READY source="+d.sourceBlob+" parts="+d.parts.Length+" doors="+d.doors.Length);
     }
@@ -114,10 +117,11 @@ public static class DetailedFarmBuild {
         public string sourceCommit,sourceBlob;
         public float houseWidth,houseDepth,barnWidth,barnDepth;
         public int originalHousePieces,retainedHousePieces,originalBarnPieces,windowApertures,furnishingRecords,meshGroups,vertices,triangles,sourcePieces,hingedDoors,rooms,reachableRooms,renderers,colliders;
-        public RoomMetric[] routes;
+        public int terrainSamples,terrainResolution,cropLodGroups; public float terrainSampleMaxError; public RoomMetric[] routes;
     }
-    static void RecordMetrics(Data d,Transform root,FarmLab lab){
+    static void RecordMetrics(Data d,Transform root,FarmLab lab,Terrain terrain){
         var m=new Metrics{sourceCommit=d.sourceCommit,sourceBlob=d.sourceBlob,houseWidth=d.houseWidth,houseDepth=d.houseDepth,barnWidth=d.barnWidth,barnDepth=d.barnDepth,originalHousePieces=d.originalHousePieces,retainedHousePieces=d.retainedHousePieces,originalBarnPieces=d.originalBarnPieces,windowApertures=d.windowApertures,furnishingRecords=d.furnishingRecords,meshGroups=d.parts.Length,hingedDoors=d.doors.Length,rooms=d.rooms.Length,renderers=root.GetComponentsInChildren<Renderer>().Length,colliders=root.GetComponentsInChildren<Collider>().Length};
+        m.terrainSamples=d.terrainSamples.Length;m.terrainResolution=terrain.terrainData.heightmapResolution;m.terrainSampleMaxError=FarmTerrainTools.MaxSampleError(terrain,d.terrainSamples);m.cropLodGroups=root.GetComponentsInChildren<LODGroup>().Length;
         foreach(var p in d.parts){m.vertices+=p.positions.Length/3;m.triangles+=p.indices.Length/3;m.sourcePieces+=p.pieces;}
         // Static baked routes with doors inactive: diagnostics, not live traversal certification.
         foreach(var door in lab.doors)door.SetActive(false);

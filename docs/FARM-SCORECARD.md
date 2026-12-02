@@ -39,3 +39,12 @@ Pin Unity/Playwright job to ubuntu-24.04; add physical timber access ramps to or
 ## Revision 011 — functional Unity package integration (candidate)
 
 Audit: AI Navigation and Test Framework were genuinely used. Six other packages were registered but lacked feature integration. This revision replaces primitive fence construction with reusable ProBuilder-generated mesh prefab assets (8 segments, 24 mesh instances sharing 3 assets), replaces disconnected road slabs with 2 editable Unity Spline paths and continuous strip meshes, routes the inspection camera through CinemachineCamera + CinemachineBrain, and measures actual spline sampling cost through Unity Performance Testing. Tests require generated objects, mesh reuse, colliders and camera components. The browser suite still verifies control interaction. Behavior and Animation Rigging remain installed-only until a credible rigged NPC and behavior graph are implemented. URP, glTFast, Addressables, Input System, Terrain Tools and third-party assets not yet integrated. No claim of execution or rendered quality before results. Original house mesh import preserved.
+
+## Native terrain and mobile input candidate (branch farm-native-terrain-input-lod)
+
+- Recover all 18 recorded original terrain elevations into a native Unity TerrainData heightmap (257 x 257) and TerrainCollider. Inverse-distance interpolation between source points is reconstructed, not the original town-wide heightfield.
+- Drape the actual Unity spline road meshes over the terrain. Reposition fence modules and crop beds; adjust ramp rises and visitor spawn.
+- Replace 70 primitive cube crops with shared leaf meshes and real Unity LODGroup switching; 2 levels of detail per plant, fewer triangles at distance.
+- Use Unity Input System EnhancedTouch for farm orbit and pinch with existing legacy mouse/IMGUI fallback. Both input backends enabled while migration is under test. API reference: https://github.com/Unity-Technologies/InputSystem/blob/develop/Packages/com.unity.inputsystem/Documentation~/touch-polling.md .
+- Tests: exact sample count, terrain height error < 2.5 cm, terrain collider, 70 LOD groups and lower triangle count at LOD1. Metrics: source sample error, resolution, LOD group count.
+- Preserved current main and queued 010/011 builds. Candidate branch does not deploy or count as tested until explicitly built. No claim of original full terrain, Android FPS gain, official sample project import or NPC behavior/rigging integration.

@@ -1,0 +1,10 @@
+{
+  "id": "req-012-native-terrain-input-lod",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Native TerrainData and TerrainCollider from original samples, spline road conformance, real LOD crops and EnhancedTouch input."
+}

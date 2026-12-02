@@ -36,7 +36,7 @@ public static class FarmUnityTools {
             var c=g.AddComponent<BoxCollider>();c.center=mesh.bounds.center;c.size=mesh.bounds.size;
         }finally{UnityEngine.Object.DestroyImmediate(pb.gameObject);}
     }
-    public static SplineContainer MakeTrack(Transform parent,string name,Vector3[] knots,float width,Material earth){
+    public static SplineContainer MakeTrack(Transform parent,string name,Vector3[] knots,float width,Material earth,Terrain terrain=null){
         var g=new GameObject(name);g.transform.SetParent(parent,false);
         var container=g.AddComponent<SplineContainer>();var spline=new Spline();
         foreach(var p in knots)spline.Add(new BezierKnot(new float3(p.x,p.y,p.z)),TangentMode.AutoSmooth);
@@ -46,7 +46,8 @@ public static class FarmUnityTools {
             float t=(float)i/segments;Vector3 p=(Vector3)container.EvaluatePosition(t);
             Vector3 a=(Vector3)container.EvaluatePosition(Mathf.Max(0,t-.005f)),b=(Vector3)container.EvaluatePosition(Mathf.Min(1,t+.005f));
             Vector3 side=Vector3.Cross(Vector3.up,(b-a).normalized)*width*.5f;
-            v[i*2]=g.transform.InverseTransformPoint(p-side);v[i*2+1]=g.transform.InverseTransformPoint(p+side);
+            Vector3 l=p-side,r=p+side;if(terrain!=null){l.y=FarmTerrainTools.Ground(terrain,l.x,l.z)+.02f;r.y=FarmTerrainTools.Ground(terrain,r.x,r.z)+.02f;}
+            v[i*2]=g.transform.InverseTransformPoint(l);v[i*2+1]=g.transform.InverseTransformPoint(r);
             uv[i*2]=new Vector2(0,t*8);uv[i*2+1]=new Vector2(1,t*8);
             if(i==segments)continue;int k=i*6,j=i*2;
             triangles[k]=j;triangles[k+1]=j+2;triangles[k+2]=j+1;triangles[k+3]=j+1;triangles[k+4]=j+2;triangles[k+5]=j+3;

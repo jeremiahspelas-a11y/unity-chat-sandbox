@@ -1,5 +1,8 @@
 using UnityEngine;
 using Unity.Cinemachine;
+using UnityEngine.InputSystem.EnhancedTouch;
+using ET=UnityEngine.InputSystem.EnhancedTouch.Touch;
+using NewPhase=UnityEngine.InputSystem.TouchPhase;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using System.Runtime.InteropServices;
@@ -23,6 +26,9 @@ public sealed class FarmLab : MonoBehaviour {
         OrlaneFarmState(state);
         #endif
     }
+    bool enhancedInput;
+    void OnEnable(){EnhancedTouchSupport.Enable();enhancedInput=true;}
+    void OnDisable(){if(enhancedInput){EnhancedTouchSupport.Disable();enhancedInput=false;}}
     void Start(){
         Time.timeScale=1;Time.fixedDeltaTime=.02f;
         if(!agent.isOnNavMesh && NavMesh.SamplePosition(agent.transform.position,out var h,2,NavMesh.AllAreas))agent.Warp(h.position);
@@ -51,16 +57,21 @@ public sealed class FarmLab : MonoBehaviour {
     void Update(){
         sampleFrames++;sampleSeconds+=Time.unscaledDeltaTime;
         if(Time.unscaledTime>=nextMetric){EmitMetrics();nextMetric=Time.unscaledTime+1;sampleFrames=0;sampleSeconds=0;}
-        if(Input.touchCount>=2){float d=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(lastPinch>0&&!firstPerson)distance=Mathf.Clamp(distance-(d-lastPinch)*.025f,5,38);lastPinch=d;dragging=true;Place();return;}
+        var touches=ET.activeTouches;
+        if(touches.Count>=2){
+            float d=Vector2.Distance(touches[0].screenPosition,touches[1].screenPosition);
+            if(lastPinch>0&&!firstPerson)distance=Mathf.Clamp(distance-(d-lastPinch)*.025f,5,38);
+            lastPinch=d;dragging=true;Place();return;
+        }
         lastPinch=0;
-        bool touch=Input.touchCount==1;
-        var p=touch?Input.GetTouch(0).position:(Vector2)Input.mousePosition;
-        bool down=touch?Input.GetTouch(0).phase==TouchPhase.Began:Input.GetMouseButtonDown(0);
-        bool held=touch?Input.GetTouch(0).phase==TouchPhase.Moved:Input.GetMouseButton(0);
-        bool up=touch?Input.GetTouch(0).phase==TouchPhase.Ended:Input.GetMouseButtonUp(0);
+        bool touch=touches.Count==1,legacyTouch=!touch&&Input.touchCount==1;
+        var p=touch?touches[0].screenPosition:legacyTouch?Input.GetTouch(0).position:(Vector2)Input.mousePosition;
+        bool down=touch?touches[0].phase==NewPhase.Began:legacyTouch?Input.GetTouch(0).phase==TouchPhase.Began:Input.GetMouseButtonDown(0);
+        bool held=touch?touches[0].phase==NewPhase.Moved:legacyTouch?Input.GetTouch(0).phase==TouchPhase.Moved:Input.GetMouseButton(0);
+        bool up=touch?touches[0].phase==NewPhase.Ended:legacyTouch?Input.GetTouch(0).phase==TouchPhase.Ended:Input.GetMouseButtonUp(0);
         if(down){start=p;dragging=false;}
         if(held&&!Hud(start)&&(dragging||Vector2.Distance(p,start)>10*Scale)){
-            dragging=true;var delta=touch?Input.GetTouch(0).deltaPosition:(Vector2)Input.mousePositionDelta;yaw+=delta.x*.24f;pitch=Mathf.Clamp(pitch-delta.y*.20f,firstPerson?-70:12,firstPerson?70:86);
+            dragging=true;var delta=touch?touches[0].delta:legacyTouch?Input.GetTouch(0).deltaPosition:(Vector2)Input.mousePositionDelta;yaw+=delta.x*.24f;pitch=Mathf.Clamp(pitch-delta.y*.20f,firstPerson?-70:12,firstPerson?70:86);
         }
         if(up&&!dragging&&!Hud(start)&&Camera.main!=null&&Physics.Raycast(Camera.main.ScreenPointToRay(p),out var hit,100)){
             if(System.Array.IndexOf(doors,hit.collider.gameObject)>=0){var d=hit.collider.gameObject;var h=d.GetComponent<FarmHinge>();SetDoor(d,h==null||!h.IsOpen);message="Door moved";}

@@ -1,7 +1,8 @@
 {
   "name": "Sandbox.Runtime",
   "references": [
-    "Unity.Cinemachine"
+    "Unity.Cinemachine",
+    "Unity.InputSystem"
   ],
   "autoReferenced": true
 }
