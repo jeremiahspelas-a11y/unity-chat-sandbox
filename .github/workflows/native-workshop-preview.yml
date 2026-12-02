@@ -1,0 +1,129 @@
+name: Publish verified native workshop without replacing farm
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native-workshop-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  statuses: write
+concurrency:
+  group: unity-sandbox
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      farm_run: ${{ steps.live.outputs.farm_run }}
+    steps:
+      - name: Record preview job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state=pending -f context=unity/workshop-preview -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+      - name: Read current farm build provenance
+        id: live
+        run: |
+          curl --fail --silent --show-error --max-time 30 https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/build-info.json -o live-farm.json
+          python3 - <<'PY'
+          import json,os
+          j=json.load(open("live-farm.json"))
+          run=str(j["run_id"]); assert run.isdecimal()
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("farm_run="+run+"\n")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: unity-webgl-and-logs
+          path: farm-output
+          run-id: ${{ steps.live.outputs.farm_run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-furniture-workshop
+          path: workshop-output
+          run-id: 46807150120
+          github-token: ${{ github.token }}
+      - name: Verify farm is unchanged and stage independent workshop subpath
+        run: |
+          python3 - <<'PY'
+          import pathlib,urllib.request,urllib.parse,hashlib,json,shutil
+          farm=pathlib.Path("farm-output/webgl"); workshop=pathlib.Path("workshop-output/webgl")
+          live=json.load(open("live-farm.json"))
+          assert json.loads((farm/"build-info.json").read_text())==live
+          assert (workshop/"index.html").exists()
+          base="https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/"
+          files=[p for p in farm.rglob("*") if p.is_file()]
+          assert len(files)>5
+          for p in files:
+              rel=p.relative_to(farm).as_posix()
+              with urllib.request.urlopen(base+urllib.parse.quote(rel),timeout=45) as r: data=r.read()
+              assert hashlib.sha256(data).digest()==hashlib.sha256(p.read_bytes()).digest(), "Live farm differs: "+rel
+          shutil.copytree(farm,"site")
+          shutil.copytree(workshop,"site/native-workshop")
+          shutil.copy2("workshop-output/native-workshop.json","site/native-workshop/native-workshop.json")
+          shutil.copy2("workshop-output/workshop-source-sha.txt","site/native-workshop/source-sha.txt")
+          print("Farm files verified byte-for-byte:",len(files))
+          PY
+      - name: Retest real Unity scene after splash before touch
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.51.1 pngjs@7.0.0
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+          python3 -m http.server 8765 --directory site > "$RUNNER_TEMP/preview-server.log" 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" 2>/dev/null || true' EXIT
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" node <<'JS'
+          const {chromium}=require('playwright'), {PNG}=require('pngjs'), fs=require('fs');
+          const difference=(a,b)=>{const x=PNG.sync.read(a),y=PNG.sync.read(b);if(x.width!==y.width||x.height!==y.height)throw Error('Canvas resized');let total=0;for(let i=0;i<x.data.length;i+=4)for(let k=0;k<3;k++)total+=Math.abs(x.data[i+k]-y.data[i+k]);return total/(x.width*x.height*3)};
+          (async()=>{const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+          const page=await browser.newPage({viewport:{width:412,height:915},deviceScaleFactor:1,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 14; SM-A536U) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'});
+          const errors=[],failed=[];page.on('pageerror',e=>errors.push(e.message));page.on('requestfailed',r=>failed.push(r.url()));
+          const resp=await page.goto('http://127.0.0.1:8765/native-workshop/');await page.waitForFunction(()=>getComputedStyle(document.querySelector('#unity-loading-bar')).display==='none',{},{timeout:150000});
+          const c=page.locator('#unity-canvas');await page.waitForTimeout(10000);
+          const before=await c.screenshot();await page.waitForTimeout(2000);const stable=await c.screenshot();const baseline=difference(before,stable);
+          const png=PNG.sync.read(stable);const corners=[0,Math.floor(png.width/2)*4];let blue=0;for(let i=0;i<png.data.length;i+=4)if(png.data[i+2]>png.data[i]+20&&png.data[i+1]>png.data[i]+10)blue++;if(blue/(png.width*png.height)<.1||baseline>1.0)throw Error('Scene not yet stable or still on splash');
+          const rect=await c.boundingBox();const x=rect.x+rect.width*.3,y=rect.y+rect.height*.45;const client=await page.context().newCDPSession(page);
+          await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+          for(let i=1;i<=12;i++){await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+i*8,y:y+i*3}]});await page.waitForTimeout(100);}
+          await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.waitForTimeout(1500);const after=await c.screenshot();const change=difference(stable,after);
+          fs.writeFileSync('site/native-workshop/before.png',stable);fs.writeFileSync('site/native-workshop/after.png',after);
+          const result={http:resp.status(),stablePixelMeanDifference:baseline,touchPixelMeanDifference:change,canvas:{width:png.width,height:png.height},errors,failed,physicalAndroidVerified:false};fs.writeFileSync('site/native-workshop/verification.json',JSON.stringify(result,null,2));console.log(result);
+          if(resp.status()!==200||change<2||errors.length||failed.length)throw Error('Native touch test failed');
+          }finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workshop-preview-evidence
+          path: site/native-workshop/
+          retention-days: 7
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
+  report:
+    needs: [prepare,deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record verified publish result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARE: ${{ needs.prepare.result }}
+          DEPLOY: ${{ needs.deploy.result }}
+        run: |
+          STATE=failure
+          if [ "$PREPARE" = success ] && [ "$DEPLOY" = success ]; then
+            URL=https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/native-workshop/
+            if curl --fail --silent --show-error --retry 4 --max-time 30 "$URL" >/dev/null; then STATE=success; fi
+          fi
+          gh api -X POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$STATE" -f context=unity/workshop-preview -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
