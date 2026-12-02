@@ -1,0 +1,5 @@
+using UnityEngine;
+public sealed class NativeFurnitureOrbit:MonoBehaviour {
+ float yaw=35,pitch=30,distance=10,pinch;Vector2 last;
+ void LateUpdate(){if(Input.touchCount==2){float p=Vector2.Distance(Input.GetTouch(0).position,Input.GetTouch(1).position);if(pinch>0)distance=Mathf.Clamp(distance-(p-pinch)*.025f,3,20);pinch=p;}else{pinch=0;if(Input.touchCount==1){var t=Input.GetTouch(0);if(t.phase==TouchPhase.Moved){yaw+=t.deltaPosition.x*.2f;pitch=Mathf.Clamp(pitch-t.deltaPosition.y*.2f,8,85);}}else{Vector2 p=Input.mousePosition;if(Input.GetMouseButton(0)&&!Input.GetMouseButtonDown(0)){yaw+=(p.x-last.x)*.2f;pitch=Mathf.Clamp(pitch-(p.y-last.y)*.2f,8,85);}last=p;distance=Mathf.Clamp(distance-Input.mouseScrollDelta.y,3,20);}}var target=new Vector3(0,.7f,0);transform.position=target+Quaternion.Euler(pitch,yaw,0)*new Vector3(0,0,-distance);transform.LookAt(target);}
+}
