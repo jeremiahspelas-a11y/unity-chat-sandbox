@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {normalizeFacade} from './uniform-facade.mjs';
+import {cleanWallShell} from './wall-shell-cleanup.mjs';
 import {orientRoofGeometry,isRoofUnderside} from './roof-orientation.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {buildOriginalGeometry} from './original-generator.mjs';
@@ -117,7 +118,11 @@ for(const side of [-1,1]){
 const roomTargets={common:[10,7.5],parents:[6,13.5],children:[15.5,13.5],hall:[10,15],kitchen:[10,24]};
 const rooms=pd.plan.rooms.map(([id,x,z,xx,zz])=>{const p=roomTargets[id]||[(x+xx)/2,(z+zz)/2];return {name:id,point:[p[0]*h.w/20,base.floorY-origin.y+.05,p[1]*h.d/28].map(round)};});
 const hearthGeometry={x:round((hearth.bounds[0]+hearth.bounds[2])/2-origin.x),z:round((hearth.bounds[1]+hearth.bounds[3])/2-origin.z),width:round(hearth.bounds[2]-hearth.bounds[0]),depth:round(hearth.bounds[3]-hearth.bounds[1]),floor:round(base.floorY-origin.y+.035),height:round(hearth.height),oldStackCount:stacks.length,removedPieces:oldStacks.size};
-const result={roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
+const shell=cleanWallShell(groups.get('house_body_limewash'));
+if(shell.metrics.internalFacePairsRemoved!==36||shell.metrics.trianglesAfter!==288||shell.metrics.exposedQuadsPreserved!==144)throw Error('Unexpected Twaine wall shell cleanup '+JSON.stringify(shell.metrics));
+groups.set(shell.part.name,shell.part);
+console.log('WALL_SHELL_CLEANUP_OK '+JSON.stringify(shell.metrics));
+const result={wallShell:shell.metrics,roofOrientation,hearth:hearthGeometry,facade:{removedWindowDecorations:facade.removedWindowDecorations,assemblies:facade.assemblies,sideCounts:facade.sideCounts,limewashPatches:facade.patches.size},sourceCommit:src.sourceCommit,sourceBlob:src.sourceBlob,houseWidth:h.w,houseDepth:h.d,barnWidth:b.w,barnDepth:b.d,houseFloor:base.floorY-origin.y+.035,rooms,doors,parts:[...groups.values()],originalHousePieces:Object.values(base.groups).flat().length,originalBarnPieces,retainedHousePieces,windowApertures,furnishingRecords:pd.plan.items.length};
 const vertices=result.parts.reduce((a,p)=>a+p.positions.length/3,0);
 if(result.doors.length!==6||result.rooms.length!==5||vertices<8000)throw Error('Detail export incomplete '+vertices+' / '+result.doors.length);
 writeFileSync(process.argv[2],JSON.stringify(result));console.log('FARM_SOURCE_EXPORT_OK vertices='+vertices+' meshes='+result.parts.length+' doors='+result.doors.length);

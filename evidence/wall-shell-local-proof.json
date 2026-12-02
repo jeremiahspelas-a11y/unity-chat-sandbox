@@ -1,0 +1,14 @@
+{
+  "basis": "Actual source.json artifact 15568819500 from run 46807250689; exact Node cleanup algorithm executed locally against its wall mesh",
+  "wallPatches": 36,
+  "verticesBefore": 1296,
+  "verticesAfter": 864,
+  "trianglesBefore": 432,
+  "trianglesAfter": 288,
+  "internalFacePairsRemoved": 36,
+  "exposedQuadsPreserved": 144,
+  "boundsPreserved": true,
+  "allExposedQuadsPreserved": true,
+  "indexRangeValid": true,
+  "limitations": "Local source export test, not native Unity render approval. Visual cause of wall shading requires before/after rendered inspection."
+}

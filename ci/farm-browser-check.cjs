@@ -43,6 +43,10 @@ const path=require('path');
     await page.waitForTimeout(500);await shot('elevation-'+['north','east','south','west'][i]+'.png');
   }
   result.checks.allElevationsCaptured=result.screenshots.filter(n=>n.startsWith('elevation-')).length===4;
+  await page.touchscreen.tap(r.x+(w-58)*scale,r.y+138*scale);
+  await page.waitForFunction(()=>window.__orlaneFarmState?.facadeIndex===4,{},{timeout:12000});
+  await page.waitForTimeout(500);await shot('kitchen-hearth.png');
+  result.checks.hearthInspectionCaptured=result.screenshots.includes('kitchen-hearth.png');
   result.passed=Object.values(result.checks).every(Boolean)&&result.errors.length===0;
  }catch(e){result.errors.push(String(e));}
  finally{if(browser)await browser.close();fs.writeFileSync(path.join(out,'browser-metrics.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));}

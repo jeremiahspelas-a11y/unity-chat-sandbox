@@ -1,0 +1,10 @@
+{
+  "id": "req-020-wall-shell-hearth-inspection",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Remove 36 duplicate internal wall face pairs, preserve exposed geometry, clear full outer chimney footprint from roof, hide upper stack with cutaway, add dedicated kitchen hearth inspection image and native topology regression."
+}

@@ -21,7 +21,7 @@ public static class FarmChimneyBuilder {
     }
     static int Cut(MeshFilter mf,float x,float z){
         var mesh=mf.sharedMesh;var p=mesh.vertices;var n=mesh.normals;var u=mesh.uv;var c=mesh.colors;var ix=mesh.triangles;
-        var vs=new List<Vector3>();var ns=new List<Vector3>();var us=new List<Vector2>();var cs=new List<Color>();var ts=new List<int>();int cuts=0;float h=ClearFlue*.5f+.005f;
+        var vs=new List<Vector3>();var ns=new List<Vector3>();var us=new List<Vector2>();var cs=new List<Color>();var ts=new List<int>();int cuts=0;float h=StackWidth*.5f+.002f;
         void Emit(List<V> poly){for(int i=1;i<poly.Count-1;i++){
             if(Vector3.Cross(poly[i].p-poly[0].p,poly[i+1].p-poly[0].p).sqrMagnitude<1e-12f)continue;
             foreach(var v in new[]{poly[0],poly[i],poly[i+1]}){ts.Add(vs.Count);vs.Add(v.p);ns.Add(v.n);us.Add(v.uv);cs.Add(v.c);}
@@ -58,8 +58,8 @@ public static class FarmChimneyBuilder {
         if(cuts==0||top<h.floor+h.height)throw new Exception("Hearth roof penetration missing");
         float bottom=h.floor+h.height*.52f,neck=h.floor+h.height+.30f,stackTop=top+.65f;
         Hollow(house,"Hearth smoke hood",h.x,h.z,bottom,neck,h.width,h.depth,StackWidth,StackWidth,h.width-.28f,h.depth-.28f,ClearFlue,ClearFlue,stone);
-        Hollow(house,"Hearth chimney flue",h.x,h.z,neck,stackTop,StackWidth,StackWidth,StackWidth,StackWidth,ClearFlue,ClearFlue,ClearFlue,ClearFlue,stone);
-        Hollow(house,"Hearth chimney crown",h.x,h.z,stackTop,stackTop+.105f,.79f,.79f,.79f,.79f,ClearFlue,ClearFlue,ClearFlue,ClearFlue,stone);
+        Hollow(roof,"Hearth chimney flue",h.x,h.z,neck,stackTop,StackWidth,StackWidth,StackWidth,StackWidth,ClearFlue,ClearFlue,ClearFlue,ClearFlue,stone);
+        Hollow(roof,"Hearth chimney crown",h.x,h.z,stackTop,stackTop+.105f,.79f,.79f,.79f,.79f,ClearFlue,ClearFlue,ClearFlue,ClearFlue,stone);
         return cuts;
     }
 }
