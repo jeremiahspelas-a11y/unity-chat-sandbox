@@ -1,0 +1,162 @@
+{
+  "request_id": "req-011-unity-tools-integration",
+  "request_source": "requests/req-011-unity-tools-integration.json",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "status": "success",
+  "reason": "",
+  "source_commit": "25eee33bc7f4d3ec52b61ca10aadafdf67b5348e",
+  "engine_version": "6000.3.29f1",
+  "execution_backend": "GitHub-hosted ubuntu-24.04 runner + unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0",
+  "tests": {
+    "editmode": {
+      "total": 10,
+      "passed": 10,
+      "failed": 0,
+      "skipped": 0
+    },
+    "playmode": {
+      "total": 8,
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "farm_metrics": {
+    "sourceCommit": "08b3249280c7f3f995dab68b1571e24dab0c4deb",
+    "sourceBlob": "0c768b884d85b1e0a3ac896d992ad93620ae811a",
+    "houseWidth": 6.099999904632568,
+    "houseDepth": 8.329999923706055,
+    "barnWidth": 14.220000267028809,
+    "barnDepth": 8.130000114440918,
+    "originalHousePieces": 122,
+    "retainedHousePieces": 116,
+    "originalBarnPieces": 98,
+    "windowApertures": 4,
+    "furnishingRecords": 15,
+    "meshGroups": 25,
+    "vertices": 12627,
+    "triangles": 5528,
+    "sourcePieces": 483,
+    "hingedDoors": 6,
+    "rooms": 5,
+    "reachableRooms": 5,
+    "renderers": 128,
+    "colliders": 54,
+    "routes": [
+      {
+        "name": "common",
+        "sampled": true,
+        "reachable": true,
+        "pathMeters": 5.886678695678711,
+        "sampledPoint": {
+          "x": 3.049999952316284,
+          "y": 0.6500000953674316,
+          "z": 2.231250047683716
+        },
+        "pathStatus": "PathComplete"
+      },
+      {
+        "name": "parents",
+        "sampled": true,
+        "reachable": true,
+        "pathMeters": 10.616147994995117,
+        "sampledPoint": {
+          "x": 1.8450000286102295,
+          "y": 0.6500000953674316,
+          "z": 4.016250133514404
+        },
+        "pathStatus": "PathComplete"
+      },
+      {
+        "name": "children",
+        "sampled": true,
+        "reachable": true,
+        "pathMeters": 11.344930648803711,
+        "sampledPoint": {
+          "x": 4.727499961853027,
+          "y": 0.6500000953674316,
+          "z": 4.016250133514404
+        },
+        "pathStatus": "PathComplete"
+      },
+      {
+        "name": "hall",
+        "sampled": true,
+        "reachable": true,
+        "pathMeters": 8.08780288696289,
+        "sampledPoint": {
+          "x": 3.049999952316284,
+          "y": 0.6500000953674316,
+          "z": 4.462500095367432
+        },
+        "pathStatus": "PathComplete"
+      },
+      {
+        "name": "kitchen",
+        "sampled": true,
+        "reachable": true,
+        "pathMeters": 10.75516128540039,
+        "sampledPoint": {
+          "x": 3.049999952316284,
+          "y": 0.6500000953674316,
+          "z": 7.139999866485596
+        },
+        "pathStatus": "PathComplete"
+      }
+    ]
+  },
+  "browser_metrics": {
+    "url": "http://127.0.0.1:8765/",
+    "mode": "headless Chromium software-rendered, phone viewport",
+    "passed": true,
+    "checks": {
+      "http200": true,
+      "directFarmStartup": true,
+      "roofInitiallyVisible": true,
+      "agentOnMesh": true,
+      "roofCutaway": true,
+      "eyeView": true,
+      "farmWide": true
+    },
+    "screenshots": [
+      "01-exterior.png",
+      "02-cutaway.png",
+      "03-eye-view.png",
+      "04-farm-wide.png"
+    ],
+    "samples": [
+      4.4,
+      4.04,
+      3.84,
+      3.89,
+      3.84
+    ],
+    "errors": [],
+    "startupSeconds": 4.589,
+    "initialState": {
+      "scene": "FarmLab",
+      "ready": true,
+      "roofVisible": true,
+      "eyeView": false,
+      "wideView": false,
+      "doors": 6,
+      "roomCount": 5,
+      "agentOnMesh": true,
+      "fps": 0.47
+    },
+    "emulatedFpsMedian": 3.89
+  },
+  "notes": [
+    "licence acquired (ULF 2425 bytes)",
+    "webgl build ok (15646572 bytes)"
+  ],
+  "run_url": "https://github.com/jeremiahspelas-a11y/unity-chat-sandbox/actions/runs/46799896413",
+  "artifact": "unity-webgl-and-logs",
+  "playable_url": "https://jeremiahspelas-a11y.github.io/unity-chat-sandbox/",
+  "finished_utc": "2026-12-02T03:39:24Z"
+}
