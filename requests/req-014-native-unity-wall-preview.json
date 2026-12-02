@@ -1,0 +1,10 @@
+{
+  "id": "req-014-native-unity-wall-preview",
+  "operations": [
+    "validate",
+    "test",
+    "build",
+    "publish"
+  ],
+  "note": "Native Unity ProBuilder wall; direct preview via ?asset=wall; farm remains default; browser validates front/back and frame controls."
+}

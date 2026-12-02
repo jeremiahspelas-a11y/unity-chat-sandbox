@@ -137,11 +137,12 @@ public static class SandboxBuild {
         Debug.Log($"UNITY_SANDBOX_SCENE_READY blocks={blocks.Count}");
     }
 
-    public static string[] WebScenes => new[] { FarmBuild.ScenePath, ScenePath };
+    public static string[] WebScenes => new[] { FarmBuild.ScenePath, ScenePath, NativeAssetPreviewBuild.ScenePath };
 
     public static void Build() {
         PrepareScene();
         DetailedFarmBuild.PrepareScene();
+        NativeAssetPreviewBuild.PrepareScene();
         PlayerSettings.productName = "Orlane - Twaine Farm";
         PlayerSettings.WebGL.nameFilesAsHashes = true;
         PlayerSettings.WebGL.dataCaching = false;
