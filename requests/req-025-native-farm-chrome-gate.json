@@ -1,0 +1,5 @@
+{
+  "id": "req-025-native-farm-chrome-gate",
+  "operations": ["validate", "test", "build", "publish"],
+  "note": "Unity-native farm (req-023) with the farm browser gate in Google Chrome: Unity WebGL audio is always AAC, which Playwright Chromium cannot decode but Android Chrome can. Capability tests 9/9 locally."
+}
