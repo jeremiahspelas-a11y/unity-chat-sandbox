@@ -1,0 +1,38 @@
+name: Official Unity live Editor connection
+on:
+  push:
+    branches: [unity-live-editor-connection]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-unity-editor-authoring
+  cancel-in-progress: false
+jobs:
+  live-editor:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install official CLI and test local live Editor connection
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERVICE_ACCOUNT_ID: ${{ secrets.UNITY_SERVICE_ACCOUNT_ID }}
+          UNITY_SERVICE_ACCOUNT_SECRET: ${{ secrets.UNITY_SERVICE_ACCOUNT_SECRET }}
+        run: |
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -e UNITY_SERVICE_ACCOUNT_ID -e UNITY_SERVICE_ACCOUNT_SECRET -e HOME=/root \
+            -v "$PWD":/work -w /work unityci/editor:ubuntu-6000.3.29f1-webgl-4.0.0 bash ci/live-editor-proof.sh
+      - name: Collect proof (no credential or raw Editor logs)
+        if: always()
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" artifacts Assets/NativeAssetLab 2>/dev/null || true
+          if [ -f artifacts/live-editor/status.txt ]; then cat artifacts/live-editor/status.txt; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-live-editor-proof
+          path: |
+            artifacts/live-editor/
+            Assets/NativeAssetLab/
+          retention-days: 7
