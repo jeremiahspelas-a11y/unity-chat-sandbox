@@ -131,7 +131,7 @@ function highlightedNeighbors(){return cells[selected]?.open&&!cells[selected].m
 const classicColors=['#383838','#0000df','#008000','#df0000','#000080','#800000','#008080','#111111','#606060'];function classicColor(n){return n<=8?classicColors[n]:'#4b3154'}
 function tileAppearance(c){if(!c.open)return {base:[215,215,215],plate:[207,207,207],state:c.flag?'Flagged':'Unrevealed'};if(c.mine)return {base:[145,116,108],plate:[110,82,76],state:'Mine'};if(c.count===0)return {base:[85,95,103],plate:[53,63,71],state:'Revealed empty · 0 adjacent mines'};return {base:[178,178,178],plate:[166,166,166],state:'Revealed · '+c.count+' adjacent mines'}}
 // Real world-space mesh. All six faces share the same physical frame; only their inner plates move.
-const TILE_HALF=.48,TILE_MOUTH=.405,TILE_PLATE=.345,TILE_RISE=.105,TILE_RECESS=.105;
+const TILE_HALF=.48,TILE_MOUTH=.455,TILE_PLATE=.410,TILE_RISE=.022,TILE_RECESS=.018;
 const TILE_LIGHT=unit([-.65,.9,-.75]),TILE_FILL=unit([.65,.25,.85]);
 function faceRing(f,radius,depth){const n=dirs[f];return verts[f].map(v=>v.map((x,k)=>n[k]?n[k]*depth:x*radius))}
 function meshNormal(q,n){let a=unit(cross(sub(q[1],q[0]),sub(q[2],q[0])));return dot(a,n)<0?a.map(v=>-v):a}
